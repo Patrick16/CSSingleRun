@@ -110,7 +110,7 @@ export class DotnetService {
 	 * Get temp root directory for all extension sessions
 	 */
 	getSessionsRootDirectory(): string {
-		return path.join(os.tmpdir(), 'fastcodeext-sessions');
+		return path.join(os.tmpdir(), 'CSSingleRun-sessions');
 	}
 
 	/**

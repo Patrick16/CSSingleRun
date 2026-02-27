@@ -11,7 +11,7 @@ import { exportProject } from './commands/exportProject';
 let activeProjectService: ProjectService | null = null;
 
 export async function activate(context: vscode.ExtensionContext) {
-	console.log('FastCodeExt extension activated');
+	console.log('CSSingleRun extension activated');
 
 	// Initialize services
 	const dotnetService = new DotnetService();
@@ -176,5 +176,5 @@ export function deactivate() {
 		void activeProjectService.cleanupSession();
 		activeProjectService = null;
 	}
-	console.log('FastCodeExt extension deactivated');
+	console.log('CSSingleRun extension deactivated');
 }

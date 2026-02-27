@@ -26,43 +26,43 @@
       {
         "command": "extension.selectFramework",
         "title": "Select .NET Framework",
-        "category": "FastCodeExt"
+        "category": "CSSingleRun"
       },
       {
         "command": "extension.runSingleFile",
         "title": "Run Single C# File",
-        "category": "FastCodeExt"
+        "category": "CSSingleRun"
       },
       {
         "command": "extension.debugSingleFile",
         "title": "Debug Single C# File",
-        "category": "FastCodeExt"
+        "category": "CSSingleRun"
       },
       {
         "command": "extension.managePackages",
         "title": "Manage NuGet Packages",
-        "category": "FastCodeExt"
+        "category": "CSSingleRun"
       },
       {
         "command": "extension.removePackage",
         "title": "Remove Package from Session",
-        "category": "FastCodeExt"
+        "category": "CSSingleRun"
       },
       {
         "command": "extension.showSessionInfo",
         "title": "Show Session Info",
-        "category": "FastCodeExt"
+        "category": "CSSingleRun"
       },
       {
         "command": "extension.exportProject",
         "title": "Export as Project",
-        "category": "FastCodeExt"
+        "category": "CSSingleRun"
       }
     ],
     "submenus": [
       {
-        "id": "fastcodeext.submenu",
-        "label": "FastCodeExt"
+        "id": "CSSingleRun.submenu",
+        "label": "CSSingleRun"
       }
     ],
     "keybindings": [
@@ -112,19 +112,19 @@
     "menus": {
       "editor/context": [
         {
-          "submenu": "fastcodeext.submenu",
+          "submenu": "CSSingleRun.submenu",
           "when": "editorLangId == csharp",
           "group": "navigation@10"
         }
       ],
       "explorer/context": [
         {
-          "submenu": "fastcodeext.submenu",
+          "submenu": "CSSingleRun.submenu",
           "when": "resourceExtname == .cs",
           "group": "navigation@10"
         }
       ],
-      "fastcodeext.submenu": [
+      "CSSingleRun.submenu": [
         {
           "command": "extension.runSingleFile",
           "group": "1_run@1"

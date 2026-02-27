@@ -1,5 +1,5 @@
 
-# FastCodeExt Constitution
+# CSSingleRun Constitution
 
 
 ## Core Principles

@@ -33,7 +33,7 @@ suite('DotnetService', () => {
 
 	test('should generate valid temp directory path', () => {
 		const tempDir = service.getTempDirectoryForSession('test.cs');
-		assert.ok(tempDir.includes('fastcodeext-sessions'));
+		assert.ok(tempDir.includes('CSSingleRun-sessions'));
 		assert.ok(tempDir.includes('session-'));
 	});
 });

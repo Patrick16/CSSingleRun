@@ -1,4 +1,4 @@
-# Development Guide for FastCodeExt
+# Development Guide for CSSingleRun
 
 ## Project Structure
 

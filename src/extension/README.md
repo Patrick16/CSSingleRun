@@ -1,4 +1,4 @@
-# FastCodeExt: Run & Debug Single C# Files
+# CSSingleRun: Run & Debug Single C# Files
 
 A Visual Studio Code extension for running, debugging, and exporting single C# files—no .csproj or solution required. Each open file gets its own isolated temp project with full .NET and NuGet support.
 
@@ -27,7 +27,7 @@ A Visual Studio Code extension for running, debugging, and exporting single C# f
 
 ## Usage
 
-- Right-click a `.cs` file or use the Command Palette to access all features under the `FastCodeExt` submenu
+- Right-click a `.cs` file or use the Command Palette to access all features under the `CSSingleRun` submenu
 - Hotkeys (in C# files):
 	- `Ctrl+Alt+R` — Run
 	- `Ctrl+Alt+D` — Debug

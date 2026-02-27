@@ -1,7 +1,7 @@
-# Copilot Instructions for FastCodeExt
+# Copilot Instructions for CSSingleRun
 
 ## Project Overview
-- **FastCodeExt** is organized around feature-driven, task-based workflows. All major work is tracked in markdown files (e.g., `specs/`, `plan.md`, `tasks.md`).
+- **CSSingleRun** is organized around feature-driven, task-based workflows. All major work is tracked in markdown files (e.g., `specs/`, `plan.md`, `tasks.md`).
 - The project uses a constitution file (`.specify/memory/constitution.md`) to define core principles, such as TDD, extension-first design, and minimal permissions. Review this file for non-negotiable rules.
 
 ## Key Workflows

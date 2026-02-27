@@ -4,7 +4,7 @@ import { DotnetService, FrameworkVersion } from '../services/dotnetService';
 import { ErrorHandler } from '../services/errorHandling';
 import { FrameworkPicker } from '../ui/frameworkPicker';
 
-const outputChannel = vscode.window.createOutputChannel('FastCodeExt');
+const outputChannel = vscode.window.createOutputChannel('CSSingleRun');
 
 /**
  * Run or debug a single C# file
@@ -88,7 +88,7 @@ export async function runSingleFile(
 
 			const started = await vscode.debug.startDebugging(undefined, {
 				type: 'coreclr',
-				name: 'FastCodeExt: Debug Single C# File',
+				name: 'CSSingleRun: Debug Single C# File',
 				request: 'launch',
 				program: programPath,
 				cwd: config.projectPath,
