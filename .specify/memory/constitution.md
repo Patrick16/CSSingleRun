@@ -5,33 +5,37 @@
 ## Core Principles
 
 ### I. Extension-First
-All code must be structured as a VS Code extension. No standalone scripts or libraries outside the extension context are permitted.
+All code must be structured as a VS Code extension, using the official API and packaging standards. Features are delivered as extension commands or contributions.
 
-### II. Test Coverage
-All commands, features, and activation events must have automated tests. Tests must pass before merging.
+### II. Test-Driven Development
+Tests must be written before implementation (Red-Green-Refactor). All features require automated tests using the VS Code Extension Test Runner or equivalent.
 
-### III. Linting & Formatting
-All code must pass linting and formatting checks (using ESLint/Prettier or equivalent) before merge.
+### III. Minimal Permissions
+Request only the minimum VS Code permissions (contributions, activation events, workspace access) needed for each feature. No unnecessary workspace or network access.
 
-### IV. Minimal Permissions
-Extension manifest (package.json) must only request permissions strictly required for features. No unused capabilities.
-
-### V. Documentation
-All user-facing commands and settings must be documented in package.json and, if applicable, in README.md.
+### IV. User-Centric UX
+All commands, settings, and UI must be discoverable, documented, and follow VS Code UX guidelines. Provide clear error messages and actionable feedback.
 
 
 ## Additional Constraints
 
-- Language: TypeScript (preferred) or JavaScript (if justified).
-- Must use VS Code extension APIs for all editor integration.
+- Use TypeScript for all extension code.
+- All scripts and file operations must use absolute paths.
+- Only publish to the VS Code Marketplace after passing all tests and checklist reviews.
 
 
-<!--
-Sync Impact Report
-- Version change: n/a → 1.0.0
-- Modified principles: all (template → concrete minimal VS Code extension rules)
-- Added sections: Additional Constraints, Development Workflow
-- Removed sections: none (all template placeholders replaced)
-- Templates requiring updates: plan-template.md (✅ aligned), spec-template.md (✅ aligned), tasks-template.md (✅ aligned), commands/*.md (✅ n/a), README.md (⚠ manual check if present), docs/quickstart.md (⚠ manual check if present)
-- Follow-up TODOs: none
--->
+## Development Workflow
+
+- Plan features in `plan.md` and break down tasks in `tasks.md`.
+- Complete all checklist items before implementation unless explicitly overridden.
+- Mark completed tasks as `[X]` in `tasks.md`.
+- Stage and commit changes with clear messages; do not push immediately after commit.
+
+
+## Governance
+
+- This constitution supersedes all other workflow documents.
+- Amendments require documentation, version bump, and explicit review.
+- All PRs and reviews must verify compliance with these principles.
+
+**Version**: 1.0.0 | **Ratified**: 2026-02-27 | **Last Amended**: 2026-02-27

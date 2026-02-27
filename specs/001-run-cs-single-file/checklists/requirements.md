@@ -1,7 +1,7 @@
-# Specification Quality Checklist: C# Context Menu Run/Debug & Package Manager
+# Specification Quality Checklist: Run and Debug Single C# Files
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
-**Created**: 2026-02-26
+**Created**: 2026-02-27
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
