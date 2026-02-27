@@ -1,0 +1,36 @@
+# Source files
+src/
+*.ts
+tsconfig.json
+
+# Testing
+test/
+*.test.js
+*.test.ts
+.mocha
+mocha.opts
+coverage/
+
+# Tools
+.eslintrc.json
+.prettierrc
+.gitignore
+
+# Documentation
+DEVELOPMENT.md
+*.md
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+
+# Build artifacts
+out/
+dist/
+
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

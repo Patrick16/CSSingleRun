@@ -1,0 +1,66 @@
+{
+  "name": "run-cs-single-file",
+  "displayName": "Run & Debug Single C# Files",
+  "description": "Run and debug single .cs files without configuring csproj or solution. Manage .NET frameworks and NuGet packages.",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:csharp",
+    "onCommand:extension.selectFramework",
+    "onCommand:extension.runSingleFile",
+    "onCommand:extension.debugSingleFile",
+    "onCommand:extension.managePackages",
+    "onCommand:extension.exportProject"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "extension.selectFramework",
+        "title": "Select .NET Framework"
+      },
+      {
+        "command": "extension.runSingleFile",
+        "title": "Run Single C# File"
+      },
+      {
+        "command": "extension.debugSingleFile",
+        "title": "Debug Single C# File"
+      },
+      {
+        "command": "extension.managePackages",
+        "title": "Manage NuGet Packages"
+      },
+      {
+        "command": "extension.exportProject",
+        "title": "Export as Project"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "node ./out/test/runTest.js",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "@types/glob": "^8.1.0",
+    "@types/mocha": "^10.0.1",
+    "@types/node": "^16.18.0",
+    "@types/vscode": "^1.75.0",
+    "@vscode/test-electron": "^2.3.0",
+    "eslint": "^8.40.0",
+    "mocha": "^10.2.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.4.0"
+  }
+}

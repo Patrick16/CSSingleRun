@@ -4,9 +4,14 @@ dist/
 .vscode-test/
 *.vsix
 *.log
+*.log.gz
 .DS_Store
 Thumbs.db
 *.tmp
 *.swp
 .env*
 coverage/
+.mocha
+.nyc_output/
+.vscode/settings.json
+*.code-workspace
