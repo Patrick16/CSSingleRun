@@ -16,6 +16,8 @@
     "onCommand:extension.runSingleFile",
     "onCommand:extension.debugSingleFile",
     "onCommand:extension.managePackages",
+    "onCommand:extension.removePackage",
+    "onCommand:extension.showSessionInfo",
     "onCommand:extension.exportProject"
   ],
   "main": "./out/extension.js",
@@ -23,25 +25,136 @@
     "commands": [
       {
         "command": "extension.selectFramework",
-        "title": "Select .NET Framework"
+        "title": "Select .NET Framework",
+        "category": "FastCodeExt"
       },
       {
         "command": "extension.runSingleFile",
-        "title": "Run Single C# File"
+        "title": "Run Single C# File",
+        "category": "FastCodeExt"
       },
       {
         "command": "extension.debugSingleFile",
-        "title": "Debug Single C# File"
+        "title": "Debug Single C# File",
+        "category": "FastCodeExt"
       },
       {
         "command": "extension.managePackages",
-        "title": "Manage NuGet Packages"
+        "title": "Manage NuGet Packages",
+        "category": "FastCodeExt"
+      },
+      {
+        "command": "extension.removePackage",
+        "title": "Remove Package from Session",
+        "category": "FastCodeExt"
+      },
+      {
+        "command": "extension.showSessionInfo",
+        "title": "Show Session Info",
+        "category": "FastCodeExt"
       },
       {
         "command": "extension.exportProject",
-        "title": "Export as Project"
+        "title": "Export as Project",
+        "category": "FastCodeExt"
       }
-    ]
+    ],
+    "submenus": [
+      {
+        "id": "fastcodeext.submenu",
+        "label": "FastCodeExt"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "extension.runSingleFile",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "editorTextFocus && editorLangId == csharp"
+      },
+      {
+        "command": "extension.debugSingleFile",
+        "key": "ctrl+alt+d",
+        "mac": "cmd+alt+d",
+        "when": "editorTextFocus && editorLangId == csharp"
+      },
+      {
+        "command": "extension.selectFramework",
+        "key": "ctrl+alt+f",
+        "mac": "cmd+alt+f",
+        "when": "editorTextFocus && editorLangId == csharp"
+      },
+      {
+        "command": "extension.managePackages",
+        "key": "ctrl+alt+n",
+        "mac": "cmd+alt+n",
+        "when": "editorTextFocus && editorLangId == csharp"
+      },
+      {
+        "command": "extension.exportProject",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
+        "when": "editorTextFocus && editorLangId == csharp"
+      },
+      {
+        "command": "extension.removePackage",
+        "key": "ctrl+alt+shift+n",
+        "mac": "cmd+alt+shift+n",
+        "when": "editorTextFocus && editorLangId == csharp"
+      },
+      {
+        "command": "extension.showSessionInfo",
+        "key": "ctrl+alt+i",
+        "mac": "cmd+alt+i",
+        "when": "editorTextFocus && editorLangId == csharp"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "submenu": "fastcodeext.submenu",
+          "when": "editorLangId == csharp",
+          "group": "navigation@10"
+        }
+      ],
+      "explorer/context": [
+        {
+          "submenu": "fastcodeext.submenu",
+          "when": "resourceExtname == .cs",
+          "group": "navigation@10"
+        }
+      ],
+      "fastcodeext.submenu": [
+        {
+          "command": "extension.runSingleFile",
+          "group": "1_run@1"
+        },
+        {
+          "command": "extension.debugSingleFile",
+          "group": "1_run@2"
+        },
+        {
+          "command": "extension.selectFramework",
+          "group": "2_config@1"
+        },
+        {
+          "command": "extension.managePackages",
+          "group": "2_config@2"
+        },
+        {
+          "command": "extension.removePackage",
+          "group": "2_config@3"
+        },
+        {
+          "command": "extension.showSessionInfo",
+          "group": "2_config@4"
+        },
+        {
+          "command": "extension.exportProject",
+          "group": "3_project@1"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

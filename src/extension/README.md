@@ -1,63 +1,49 @@
-# FastCodeExt - Run & Debug Single C# Files
+# FastCodeExt: Run & Debug Single C# Files
 
-A VS Code extension to run and debug single .cs files without configuring csproj or solution files.
+A Visual Studio Code extension for running, debugging, and exporting single C# files—no .csproj or solution required. Each open file gets its own isolated temp project with full .NET and NuGet support.
 
 ## Features
 
-- **Run Single Files**: Execute C# files directly without project setup
-- **Debug Support**: Debug with breakpoints and step-through execution
-- **Framework Selection**: Choose from installed .NET frameworks
-- **NuGet Package Management**: Search and manage NuGet packages with a convenient UI
-- **Live Package Search**: Case-insensitive, real-time package search from nuget.org
-- **Export as Project**: Convert your file to a full .NET project for further development
+- **Run & Debug Single C# Files**
+	- Instantly run or debug any standalone `.cs` file with no project setup required
+	- Each open C# file gets its own isolated temp project/session
+	- Breakpoints work as expected in the active editor
+
+- **.NET Framework Selection**
+	- Choose from installed .NET SDKs/runtimes for each session
+
+- **NuGet Package Management**
+	- Search NuGet.org live, add/remove packages per file session
+	- View installed packages for the current file
+
+- **Export as Project**
+	- Export the current session (code, csproj, packages) as a portable .NET project
+
+- **Automatic Cleanup**
+	- Temp projects are cleaned up when files/VS Code are closed
+
+- **Multi-file Support**
+	- Open and manage multiple C# files independently; all commands operate on the focused file
+
+## Usage
+
+- Right-click a `.cs` file or use the Command Palette to access all features under the `FastCodeExt` submenu
+- Hotkeys (in C# files):
+	- `Ctrl+Alt+R` — Run
+	- `Ctrl+Alt+D` — Debug
+	- `Ctrl+Alt+F` — Select Framework
+	- `Ctrl+Alt+N` — Manage Packages
+	- `Ctrl+Alt+Shift+N` — Remove Package
+	- `Ctrl+Alt+I` — Show Session Info
+	- `Ctrl+Alt+E` — Export as Project
 
 ## Requirements
+- .NET SDK installed and available in PATH
+- For debugging: C# Dev Kit or C# extension (for CoreCLR debug support)
 
-- VS Code 1.75.0 or later
-- .NET SDK installed and in PATH
-- C# language support (VS Code C# extension recommended)
+---
 
-## Installation
-
-1. Install from VS Code Marketplace
-2. Ensure .NET SDK is installed (`dotnet --version` in terminal)
-3. Open a .cs file and start using the commands
-
-## Commands
-
-### Select .NET Framework
-Command: `Select .NET Framework`
-- Choose which installed .NET framework version to use for your files
-
-### Run Single C# File
-Command: `Run Single C# File`
-- Compile and run the currently open .cs file
-- Creates a temporary project automatically
-
-### Debug Single C# File
-Command: `Debug Single C# File`
-- Start debugging the open .cs file with breakpoint support
-
-### Manage NuGet Packages
-Command: `Manage NuGet Packages`
-- Search for NuGet packages (type to search)
-- View installed packages
-- Add/remove packages from your project session
-
-### Export as Project
-Command: `Export as Project`
-- Save your current file and packages as a standalone .NET project
-- Choose destination directory and project name
-
-## Usage Workflow
-
-1. Create a .cs file or open an existing one
-2. (Optional) Run "Select .NET Framework" to choose a specific framework version
-3. (Optional) Run "Manage NuGet Packages" to add dependencies
-4. Use "Run Single C# File" or "Debug Single C# File" to execute
-5. (Optional) Run "Export as Project" to save as a full Visual Studio project
-
-## Configuration
+For more details, see the in-extension help or open an issue for support.
 
 The extension automatically detects installed .NET frameworks. No additional configuration needed.
 

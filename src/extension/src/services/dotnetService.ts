@@ -107,10 +107,17 @@ export class DotnetService {
 	}
 
 	/**
+	 * Get temp root directory for all extension sessions
+	 */
+	getSessionsRootDirectory(): string {
+		return path.join(os.tmpdir(), 'fastcodeext-sessions');
+	}
+
+	/**
 	 * Get temp directory for project generation
 	 */
 	getTempDirectoryForSession(fileBaseName: string): string {
-		const tempDir = path.join(os.tmpdir(), 'fastcodeext-sessions');
+		const tempDir = this.getSessionsRootDirectory();
 		const sessionDir = path.join(tempDir, `session-${Date.now()}-${fileBaseName.replace(/\.[^/.]+$/, '')}`);
 		return sessionDir;
 	}
@@ -123,11 +130,16 @@ export class DotnetService {
 			const output = execSync(`dotnet ${command}`, {
 				encoding: 'utf-8',
 				cwd: workingDirectory,
+				stdio: 'pipe',
+				maxBuffer: 10 * 1024 * 1024,
 				...options
 			});
 			return output;
 		} catch (error: any) {
-			throw new Error(`Dotnet command failed: ${error.stderr || error.message}`);
+			const stderr = typeof error?.stderr === 'string' ? error.stderr : error?.stderr?.toString?.() || '';
+			const stdout = typeof error?.stdout === 'string' ? error.stdout : error?.stdout?.toString?.() || '';
+			const details = stderr.trim() || stdout.trim() || error?.message || 'Unknown dotnet CLI error';
+			throw new Error(`Dotnet command failed: ${details}`);
 		}
 	}
 }

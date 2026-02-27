@@ -6,11 +6,11 @@ import { ErrorHandler } from '../services/errorHandling';
 /**
  * Export the current project to a user-specified location
  */
-export async function exportProject(projectService: ProjectService): Promise<void> {
+export async function exportProject(projectService: ProjectService, filePath?: string): Promise<void> {
 	const errorHandler = new ErrorHandler();
 
 	try {
-		const config = projectService.getConfig();
+		const config = projectService.getConfig(filePath);
 		if (!config) {
 			throw new Error('No active project session. Run or debug a file first.');
 		}
@@ -51,7 +51,7 @@ export async function exportProject(projectService: ProjectService): Promise<voi
 
 		// Perform export
 		vscode.window.showInformationMessage('Exporting project...');
-		const exportedPath = await projectService.exportProject(targetDir, projectName);
+		const exportedPath = await projectService.exportProject(targetDir, projectName, filePath);
 
 		vscode.window.showInformationMessage(
 			`Project exported successfully to: ${exportedPath}`,

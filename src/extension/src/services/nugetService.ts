@@ -53,21 +53,11 @@ export class NugetService {
 	 * Get all available versions for a package
 	 */
 	async getPackageVersions(packageId: string): Promise<string[]> {
-		try {
-			const packageRegistration = `https://api.nuget.org/v3/registration5-semver2/${packageId.toLowerCase()}/index.json`;
-			const response = await axios.get(packageRegistration);
+		const normalizedId = packageId.toLowerCase();
+		const versions = new Set<string>();
 
-			const versions: string[] = [];
-			for (const item of response.data.items || []) {
-				if (item.items) {
-					for (const catalogItem of item.items) {
-						versions.push(catalogItem.catalogEntry.version);
-					}
-				}
-			}
-
-			// Sort by version descending
-			versions.sort((a, b) => {
+		const sortVersionsDesc = (input: string[]): string[] => {
+			return input.sort((a, b) => {
 				const aParts = a.split('.').map(Number);
 				const bParts = b.split('.').map(Number);
 				for (let i = 0; i < Math.max(aParts.length, bParts.length); i++) {
@@ -79,11 +69,63 @@ export class NugetService {
 				}
 				return 0;
 			});
+		};
 
-			return versions;
-		} catch (error) {
-			throw new Error(`Failed to get versions for package ${packageId}: ${error}`);
+		try {
+			const packageRegistration = `https://api.nuget.org/v3/registration5-semver2/${normalizedId}/index.json`;
+			const response = await axios.get(packageRegistration);
+
+			for (const item of response.data.items || []) {
+				if (item.items) {
+					for (const catalogItem of item.items) {
+						versions.add(catalogItem.catalogEntry.version);
+					}
+				}
+			}
+			if (versions.size > 0) {
+				return sortVersionsDesc(Array.from(versions));
+			}
+		} catch {
+			// Fallback to flat container below
 		}
+
+		try {
+			const flatContainer = `https://api.nuget.org/v3-flatcontainer/${normalizedId}/index.json`;
+			const response = await axios.get(flatContainer);
+			for (const version of response.data.versions || []) {
+				versions.add(version);
+			}
+
+			if (versions.size > 0) {
+				return sortVersionsDesc(Array.from(versions));
+			}
+		} catch {
+			// Fallback to query endpoint below
+		}
+
+		try {
+			const response = await axios.get(this.queryUrl, {
+				params: { q: `packageid:${packageId}`, take: 1, prerelease: true, semVerLevel: '2.0.0' }
+			});
+
+			const pkg = (response.data?.data || []).find((item: any) =>
+				(item.id || '').toLowerCase() === normalizedId
+			);
+
+			for (const versionInfo of pkg?.versions || []) {
+				if (versionInfo.version) {
+					versions.add(versionInfo.version);
+				}
+			}
+
+			if (versions.size > 0) {
+				return sortVersionsDesc(Array.from(versions));
+			}
+		} catch {
+			// handled by final error below
+		}
+
+		throw new Error(`Failed to get versions for package ${packageId}: package not found on NuGet feeds`);
 	}
 
 	/**

@@ -1,9 +1,10 @@
 import * as vscode from 'vscode';
-import * as path from 'path';
 import { ProjectService } from '../services/projectService';
 import { DotnetService, FrameworkVersion } from '../services/dotnetService';
 import { ErrorHandler } from '../services/errorHandling';
 import { FrameworkPicker } from '../ui/frameworkPicker';
+
+const outputChannel = vscode.window.createOutputChannel('FastCodeExt');
 
 /**
  * Run or debug a single C# file
@@ -34,7 +35,7 @@ export async function runSingleFile(
 		}
 
 		// Get or create project session
-		let config = projectService.getConfig();
+		let config = projectService.getConfig(document.uri.fsPath);
 		if (!config) {
 			// Initialize session with first framework or let user pick
 			let framework = await dotnetService.getDefaultFramework();
@@ -52,42 +53,70 @@ export async function runSingleFile(
 			);
 		}
 
-		// Update the .cs file in the session
-		const fs = require('fs');
-		const sessionCsPath = path.join(config.projectPath, config.csFileName);
-		fs.copyFileSync(document.uri.fsPath, sessionCsPath);
-
 		// Run dotnet build
 		vscode.window.showInformationMessage('Building project...');
-		const buildOutput = await dotnetService.executeDotnetCommand(
-			'build',
-			config.projectPath
+		outputChannel.clear();
+		outputChannel.appendLine('=== Session Info ===');
+		outputChannel.appendLine(`File: ${config.csFilePath}`);
+		outputChannel.appendLine(`Framework: ${config.selectedFramework.name}`);
+		outputChannel.appendLine(
+			`Packages: ${config.packages.length > 0 ? config.packages.map(pkg => `${pkg.id}@${pkg.version}`).join(', ') : 'None'}`
 		);
+		outputChannel.appendLine('');
+
+		let buildOutput = '';
+		try {
+			buildOutput = await dotnetService.executeDotnetCommand(
+				`build "${config.csprojPath}"`,
+				config.projectPath
+			);
+		} catch (error: any) {
+			outputChannel.appendLine('=== Build Errors ===');
+			outputChannel.appendLine(error?.message || String(error));
+			outputChannel.show(true);
+			throw error;
+		}
+
+		outputChannel.appendLine('=== Build Output ===');
+		outputChannel.appendLine(buildOutput || '(no build output)');
 
 		if (isDebug) {
-			// Run with debugger (requires omnisharp or netcoredbg)
 			vscode.window.showInformationMessage('Starting debug session...');
-			const debugOutput = await dotnetService.executeDotnetCommand(
-				`run`,
-				config.projectPath
-			);
-			vscode.window.showInformationMessage('Program execution completed');
+			const projectName = config.projectFileName.replace(/\.csproj$/i, '');
+			const targetFramework = `net${config.selectedFramework.version.split('.')[0]}.0`;
+			const programPath = `${config.projectPath}\\bin\\Debug\\${targetFramework}\\${projectName}.dll`;
+
+			const started = await vscode.debug.startDebugging(undefined, {
+				type: 'coreclr',
+				name: 'FastCodeExt: Debug Single C# File',
+				request: 'launch',
+				program: programPath,
+				cwd: config.projectPath,
+				console: 'internalConsole',
+				stopAtEntry: false,
+				justMyCode: true
+			} as vscode.DebugConfiguration);
+
+			if (!started) {
+				throw new Error('Failed to start debugger. Ensure C# Dev Kit/C# debugger is installed and enabled.');
+			}
 		} else {
-			// Run without debugger
 			vscode.window.showInformationMessage('Running project...');
 			const runOutput = await dotnetService.executeDotnetCommand(
-				`run`,
+				`run --project "${config.csprojPath}"`,
 				config.projectPath
 			);
 
-			// Show output in terminal or output panel
-			const terminal = vscode.window.createTerminal('FastCodeExt Output');
-			terminal.sendText(runOutput);
-			terminal.show();
+			outputChannel.appendLine('=== Run Output ===');
+			outputChannel.appendLine(runOutput || '(no run output)');
+			outputChannel.show(true);
 
 			vscode.window.showInformationMessage('Program execution completed');
 		}
 	} catch (error) {
+		outputChannel.appendLine('=== Operation Failed ===');
+		outputChannel.appendLine(error instanceof Error ? error.message : String(error));
+		outputChannel.show(true);
 		errorHandler.handle(error, isDebug ? 'Failed to debug file' : 'Failed to run file');
 	}
 }
