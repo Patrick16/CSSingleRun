@@ -31,6 +31,8 @@ export class ProjectService {
 	private sessions: Map<string, ProjectConfig> = new Map();
 	private activeFilePath: string | null = null;
 	private dotnetService: DotnetService;
+	private static readonly CLEANUP_MAX_RETRIES = 8;
+	private static readonly CLEANUP_RETRY_DELAY_MS = 150;
 
 	constructor() {
 		this.dotnetService = new DotnetService();
@@ -38,6 +40,15 @@ export class ProjectService {
 
 	private normalizeFilePath(filePath: string): string {
 		return path.normalize(filePath).toLowerCase();
+	}
+
+	private removeDirectoryWithRetries(dirPath: string): void {
+		fs.rmSync(dirPath, {
+			recursive: true,
+			force: true,
+			maxRetries: ProjectService.CLEANUP_MAX_RETRIES,
+			retryDelay: ProjectService.CLEANUP_RETRY_DELAY_MS
+		});
 	}
 
 	/**
@@ -288,7 +299,7 @@ ${itemGroupContent ? `  <ItemGroup>\n${itemGroupContent}  </ItemGroup>\n` : ''}
 			const fileKey = this.normalizeFilePath(filePath);
 			const config = this.sessions.get(fileKey);
 			if (config && fs.existsSync(config.projectPath)) {
-				fs.rmSync(config.projectPath, { recursive: true, force: true });
+				this.removeDirectoryWithRetries(config.projectPath);
 			}
 			this.sessions.delete(fileKey);
 			if (this.activeFilePath === fileKey) {
@@ -299,7 +310,7 @@ ${itemGroupContent ? `  <ItemGroup>\n${itemGroupContent}  </ItemGroup>\n` : ''}
 
 		for (const [fileKey, config] of this.sessions.entries()) {
 			if (fs.existsSync(config.projectPath)) {
-				fs.rmSync(config.projectPath, { recursive: true, force: true });
+				this.removeDirectoryWithRetries(config.projectPath);
 			}
 			this.sessions.delete(fileKey);
 		}
@@ -342,7 +353,7 @@ ${itemGroupContent ? `  <ItemGroup>\n${itemGroupContent}  </ItemGroup>\n` : ''}
 			try {
 				const stats = fs.statSync(sessionPath);
 				if (now - stats.mtimeMs >= maxAgeMs) {
-					fs.rmSync(sessionPath, { recursive: true, force: true });
+					this.removeDirectoryWithRetries(sessionPath);
 				}
 			} catch {
 				// ignore per-session cleanup errors
