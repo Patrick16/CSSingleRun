@@ -66,4 +66,22 @@ suite('ProjectService', () => {
 			assert.ok(error.message.includes('No active session'));
 		}
 	});
+
+	test('should cleanup temp session for closed file', async () => {
+		const csFile = path.join(os.tmpdir(), `test-close-${Date.now()}.cs`);
+		const fs = require('fs');
+		fs.writeFileSync(csFile, 'class Program { static void Main() { } }');
+
+		try {
+			const config = await service.initializeSession(csFile, mockFramework);
+			assert.ok(fs.existsSync(config.projectPath));
+
+			await service.cleanupSessionForFile(csFile);
+			assert.strictEqual(fs.existsSync(config.projectPath), false);
+		} finally {
+			if (fs.existsSync(csFile)) {
+				fs.unlinkSync(csFile);
+			}
+		}
+	});
 });

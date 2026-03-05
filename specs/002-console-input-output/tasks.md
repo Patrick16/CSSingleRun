@@ -67,9 +67,22 @@ description: "Task list for Console Input Output feature"
 
 ---
 
+## Phase 7: Context Window, Export, and Cleanup Logic
+
+**Goal**: Implement context window with Yes/No options and "Show again" checkbox (synced with context menu) when closing a file in a temp project folder. Ensure correct logic for cleanup and export, and default cleanup when window is not shown.
+
+- [X] T021 Show context window with Yes/No options and a checked "Show again" checkbox when closing a file in a temp project folder (unless disabled)
+- [X] T022 Implement logic: if Yes is selected or window is not shown, apply default cleanup and remove temp folder; if No is selected, run export project logic
+- [X] T023 Sync "Show again" checkbox state with context menu option "Ask about exporting before closing file"
+- [X] T024 Add context menu option "Ask about exporting before closing file" (checked by default, toggles window behavior)
+- [X] T025 Persist checkbox/menu state so window does not appear if unchecked, until re-enabled in context menu
+- [X] T026 Update documentation and tests for new context window, checkbox, and menu logic
+
+---
+
 ## Dependencies & Execution Order
 
-- Setup (Phase 1) → Foundational (Phase 2) → User Story 1 (Phase 3) → User Story 2 (Phase 4) → User Story 3 (Phase 5) → Polish (Phase 6)
+- Setup (Phase 1) → Foundational (Phase 2) → User Story 1 (Phase 3) → User Story 2 (Phase 4) → User Story 3 (Phase 5) → Polish (Phase 6) → Context Window/Close Flow (Phase 7)
 - All [P] tasks can run in parallel if files do not overlap
 - User stories are independently testable
 
@@ -87,5 +100,6 @@ description: "Task list for Console Input Output feature"
 
 - US1: User can provide input to running file in terminal
 - US2: Output appears in terminal in real time
+- US4: On file close, prompt/toggle behavior applies and temp session cleanup or export-first flow runs as configured
 
 ---

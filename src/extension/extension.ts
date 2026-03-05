@@ -5,10 +5,59 @@ import { NugetService } from './services/nugetService';
 import { FrameworkPicker } from './ui/frameworkPicker';
 import { PackageManager } from './ui/packageManager';
 import { ErrorHandler } from './services/errorHandling';
-import { runSingleFile } from './commands/runDebugSingleFile';
+import { disposeAllRunTerminals, disposeRunTerminalForFile, runSingleFile, unregisterRunTerminal } from './commands/runDebugSingleFile';
 import { exportProject } from './commands/exportProject';
 
 let activeProjectService: ProjectService | null = null;
+const CONFIG_SECTION = 'cssinglerun';
+const ASK_BEFORE_CLOSE_SETTING = 'askBeforeClosingFile';
+
+async function setAskBeforeClosingFile(enabled: boolean): Promise<void> {
+	await vscode.workspace.getConfiguration(CONFIG_SECTION).update(
+		ASK_BEFORE_CLOSE_SETTING,
+		enabled,
+		vscode.ConfigurationTarget.Global
+	);
+}
+
+function shouldAskBeforeClosingFile(): boolean {
+	return vscode.workspace.getConfiguration(CONFIG_SECTION).get<boolean>(ASK_BEFORE_CLOSE_SETTING, true);
+}
+
+async function askCloseBehaviorAndPreference(): Promise<'cleanup' | 'export'> {
+	const choice = await vscode.window.showWarningMessage(
+		'Close this file session?',
+		{
+			modal: true,
+			detail: 'Yes: clean up temp project now. No: export project first, then clean up.'
+		},
+		'Yes',
+		'No'
+	);
+
+	const showAgainSelection = await vscode.window.showQuickPick(
+		[
+			{
+				label: 'Show again before closing file',
+				picked: true
+			}
+		],
+		{
+			canPickMany: true,
+			title: 'Close File Preference',
+			placeHolder: 'Uncheck to stop showing this prompt (can be re-enabled from context menu)'
+		}
+	);
+
+	const showAgain = (showAgainSelection ?? []).length > 0;
+	await setAskBeforeClosingFile(showAgain);
+
+	if (choice === 'No') {
+		return 'export';
+	}
+
+	return 'cleanup';
+}
 
 export async function activate(context: vscode.ExtensionContext) {
 	console.log('CSSingleRun extension activated');
@@ -141,6 +190,20 @@ export async function activate(context: vscode.ExtensionContext) {
 		}
 	});
 
+	const toggleAskBeforeCloseCmd = vscode.commands.registerCommand('extension.toggleAskBeforeClosingFile', async () => {
+		const nextValue = !shouldAskBeforeClosingFile();
+		await setAskBeforeClosingFile(nextValue);
+		vscode.window.showInformationMessage(
+			nextValue
+				? 'Ask-before-closing prompt enabled.'
+				: 'Ask-before-closing prompt disabled. File close now uses default cleanup.'
+		);
+	});
+
+	const closeTerminalCleanup = vscode.window.onDidCloseTerminal((terminal) => {
+		unregisterRunTerminal(terminal);
+	});
+
 	const closeDocCleanup = vscode.workspace.onDidCloseTextDocument(async (document) => {
 		try {
 			if (document.languageId !== 'csharp') {
@@ -152,7 +215,18 @@ export async function activate(context: vscode.ExtensionContext) {
 			);
 
 			if (!stillOpen) {
-				await projectService.cleanupSessionForFile(document.uri.fsPath);
+				const filePath = document.uri.fsPath;
+				disposeRunTerminalForFile(filePath);
+
+				const hasSession = !!projectService.getConfig(filePath);
+				if (hasSession && shouldAskBeforeClosingFile()) {
+					const behavior = await askCloseBehaviorAndPreference();
+					if (behavior === 'export') {
+						await exportProject(projectService, filePath);
+					}
+				}
+
+				await projectService.cleanupSessionForFile(filePath);
 			}
 		} catch {
 			// ignore cleanup-on-close errors
@@ -167,11 +241,14 @@ export async function activate(context: vscode.ExtensionContext) {
 		removePackageCmd,
 		showSessionInfoCmd,
 		exportCmd,
+		toggleAskBeforeCloseCmd,
+		closeTerminalCleanup,
 		closeDocCleanup
 	);
 }
 
 export function deactivate() {
+	disposeAllRunTerminals();
 	if (activeProjectService) {
 		void activeProjectService.cleanupSession();
 		activeProjectService = null;

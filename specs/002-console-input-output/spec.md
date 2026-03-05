@@ -51,6 +51,27 @@ As a user running a file, I want to be able to cancel the running process by ent
 
 ---
 
+### User Story 4 - Context Window for Export/Close (Priority: P1)
+
+As a user, when I close a file that was run in a temp project folder, I want a context window to appear asking if I want to export the project before cleanup, with options Yes/No, and a "Show again" checkbox (checked by default, syncs with context menu). If I choose Yes, the default cleanup logic is applied. If I choose No, the export project logic is run. If the checkbox is unchecked, this window will not appear again until re-enabled in the context menu.
+
+**Why this priority**: Prevents accidental loss of work, gives user control over export, and provides a clear, user-friendly workflow for project cleanup.
+
+**Independent Test**: Can be fully tested by running a file, closing it, and verifying the context window appears with correct options and checkbox behavior, and that the correct logic is triggered based on user choice and checkbox state.
+
+**Acceptance Scenarios**:
+
+1. **Given** a file in a temp project folder, **When** the user closes the file, **Then** a context window appears with Yes/No options and a checked "Show again" checkbox.
+2. **Given** the context window, **When** the user selects Yes, **Then** the default cleanup logic is applied and the temp folder is removed.
+3. **Given** the context window, **When** the user selects No, **Then** the export project logic is run.
+4. **Given** the context window, **When** the user unchecks "Show again", **Then** the window will not appear again until re-enabled in the context menu.
+5. **Given** the context menu, **When** the user toggles "Ask about exporting before closing file", **Then** the context window behavior is enabled/disabled accordingly and the checkbox state is synced.
+6. **Given** the default state, **When** the user closes a file, **Then** the default cleanup logic is applied and the temp folder is removed if the context window is not shown.
+
+---
+
+
+
 ### Edge Cases
 
 - What happens if the user tries to cancel a process that has already exited? (No error, clear message or no-op)
@@ -73,10 +94,21 @@ As a user running a file, I want to be able to cancel the running process by ent
 - **FR-005**: System MUST handle end-of-input gracefully when the program finishes.
 - **FR-006**: System MUST support large and rapid output without lag or data loss.
 
+### Additional Functional Requirements
+
+- **FR-008**: System MUST show a context window with Yes/No options and a "Show again" checkbox (checked by default, syncs with context menu) when closing a file in a temp project folder, unless disabled.
+- **FR-009**: System MUST apply default cleanup logic and remove the temp project folder if Yes is selected or if the context window is not shown.
+- **FR-010**: System MUST run export project logic if No is selected in the context window.
+- **FR-011**: System MUST sync the "Show again" checkbox state between the context window and the context menu option "Ask about exporting before closing file".
+
 ### Key Entities
 
 - **Console Session**: Represents the interactive session between the user and the running program, including input and output streams.
 
+### Additional Key Entities
+
+- **Context Window**: Modal dialog shown when closing a file in a temp project folder, with Yes/No options and a "Show again" checkbox.
+- **Context Menu Option**: Menu item "Ask about exporting before closing file" that toggles the context window behavior and syncs with the checkbox.
 ## Success Criteria *(mandatory)*
 
 
@@ -89,6 +121,10 @@ As a user running a file, I want to be able to cancel the running process by ent
 - **SC-003**: No user input is accepted after the program has finished (with clear feedback).
 - **SC-004**: No output is lost or delayed, even for high-frequency or large-volume output programs.
 - **SC-005**: User satisfaction: 90% of users report the console experience as "realistic" and "responsive" in user testing.
+
+### Additional Measurable Outcomes
+
+- **SC-008**: 100% of file closes in temp project folders trigger the context window unless disabled, and correct logic is applied based on user choice and checkbox state.
 
 ## Assumptions
 

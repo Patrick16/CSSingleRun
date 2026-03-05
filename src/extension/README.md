@@ -57,6 +57,9 @@ src/extension/
 
 - **Automatic Cleanup**
 	- Temp projects are cleaned up when files/VS Code are closed
+	- The run terminal for a file is closed automatically when that file closes, so temp project folders can be removed safely
+	- On file close, you can choose: `Yes` (cleanup now) or `No` (export first, then cleanup)
+	- "Show again before closing file" preference can be disabled and later re-enabled from the context menu option `Ask about exporting before closing file`
 
 - **Multi-file Support**
 	- Open and manage multiple C# files independently; all commands operate on the focused file
@@ -66,6 +69,8 @@ src/extension/
 - Right-click a `.cs` file or use the Command Palette to access all features under the `CSSingleRun` submenu
 - When running a file, use the standard terminal to interact with your app (type input as prompted)
 - To cancel a running process, focus the terminal and press `Ctrl+C`
+- On close, default behavior is cleanup of the temp session folder for the current file
+- If `Ask about exporting before closing file` is enabled, the extension prompts whether to cleanup immediately or export first
 - Hotkeys (in C# files):
 	- `Ctrl+Alt+R` — Run
 	- `Ctrl+Alt+D` — Debug

@@ -5,7 +5,40 @@ import { ErrorHandler } from '../services/errorHandling';
 import { FrameworkPicker } from '../ui/frameworkPicker';
 
 const outputChannel = vscode.window.createOutputChannel('CSSingleRun');
-let activeRunTerminal: vscode.Terminal | undefined;
+const runTerminalsByFile = new Map<string, vscode.Terminal>();
+
+function normalizeFilePath(filePath: string): string {
+	return filePath.toLowerCase();
+}
+
+function registerRunTerminal(filePath: string, terminal: vscode.Terminal): void {
+	runTerminalsByFile.set(normalizeFilePath(filePath), terminal);
+}
+
+export function disposeRunTerminalForFile(filePath: string): void {
+	const key = normalizeFilePath(filePath);
+	const terminal = runTerminalsByFile.get(key);
+	if (terminal) {
+		terminal.dispose();
+		runTerminalsByFile.delete(key);
+	}
+}
+
+export function disposeAllRunTerminals(): void {
+	for (const terminal of runTerminalsByFile.values()) {
+		terminal.dispose();
+	}
+	runTerminalsByFile.clear();
+}
+
+export function unregisterRunTerminal(terminal: vscode.Terminal): void {
+	for (const [fileKey, mappedTerminal] of runTerminalsByFile.entries()) {
+		if (mappedTerminal === terminal) {
+			runTerminalsByFile.delete(fileKey);
+			break;
+		}
+	}
+}
 
 /**
  * Run or debug a single C# file
@@ -104,17 +137,16 @@ export async function runSingleFile(
 		} else {
 			vscode.window.showInformationMessage('Running project...');
 
-			if (activeRunTerminal) {
-				activeRunTerminal.dispose();
-			}
+			disposeRunTerminalForFile(config.csFilePath);
 
-			activeRunTerminal = vscode.window.createTerminal({
+			const runTerminal = vscode.window.createTerminal({
 				name: 'CSSingleRun',
 				cwd: config.projectPath
 			});
+			registerRunTerminal(config.csFilePath, runTerminal);
 
-			activeRunTerminal.show(true);
-			activeRunTerminal.sendText(dotnetService.buildRunCommand(config.csprojPath), true);
+			runTerminal.show(true);
+			runTerminal.sendText(dotnetService.buildRunCommand(config.csprojPath), true);
 			vscode.window.showInformationMessage('Program started in terminal. Use Ctrl+C in the terminal to stop execution.');
 		}
 	} catch (error) {

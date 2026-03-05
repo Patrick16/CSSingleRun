@@ -23,7 +23,8 @@
     "onCommand:extension.managePackages",
     "onCommand:extension.removePackage",
     "onCommand:extension.showSessionInfo",
-    "onCommand:extension.exportProject"
+    "onCommand:extension.exportProject",
+    "onCommand:extension.toggleAskBeforeClosingFile"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -61,6 +62,11 @@
       {
         "command": "extension.exportProject",
         "title": "Export as Project",
+        "category": "CSSingleRun"
+      },
+      {
+        "command": "extension.toggleAskBeforeClosingFile",
+        "title": "Ask about exporting before closing file",
         "category": "CSSingleRun"
       }
     ],
@@ -157,8 +163,23 @@
         {
           "command": "extension.exportProject",
           "group": "3_project@1"
+        },
+        {
+          "command": "extension.toggleAskBeforeClosingFile",
+          "group": "3_project@2",
+          "toggled": "config.cssinglerun.askBeforeClosingFile"
         }
       ]
+    },
+    "configuration": {
+      "title": "CSSingleRun",
+      "properties": {
+        "cssinglerun.askBeforeClosingFile": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask whether to export before cleanup when closing a C# file session."
+        }
+      }
     }
   },
   "scripts": {
