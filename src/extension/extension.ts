@@ -12,6 +12,9 @@ import { exportProject } from './commands/exportProject';
 let activeProjectService: ProjectService | null = null;
 const CONFIG_SECTION = 'cssinglerun';
 const ASK_BEFORE_CLOSE_SETTING = 'askBeforeClosingFile';
+const CLOSE_CLEANUP_MAX_RETRIES = 8;
+const CLOSE_CLEANUP_BASE_DELAY_MS = 400;
+const pendingCleanupTimers = new Map<string, NodeJS.Timeout>();
 
 async function setAskBeforeClosingFile(enabled: boolean): Promise<void> {
 	await vscode.workspace.getConfiguration(CONFIG_SECTION).update(
@@ -25,41 +28,76 @@ function shouldAskBeforeClosingFile(): boolean {
 	return vscode.workspace.getConfiguration(CONFIG_SECTION).get<boolean>(ASK_BEFORE_CLOSE_SETTING, true);
 }
 
+function isTransientCleanupLockError(error: unknown): boolean {
+	const maybeError = error as { code?: string; message?: string };
+	const code = maybeError?.code || '';
+	const message = maybeError?.message || '';
+	return code === 'EBUSY' || code === 'EPERM' || code === 'ENOTEMPTY'
+		|| message.includes('EBUSY')
+		|| message.includes('EPERM')
+		|| message.includes('ENOTEMPTY');
+}
+
+async function cleanupSessionWithBackoff(projectService: ProjectService, filePath: string, attempt: number = 1): Promise<void> {
+	try {
+		await projectService.cleanupSessionForFile(filePath);
+		const existingTimer = pendingCleanupTimers.get(filePath);
+		if (existingTimer) {
+			clearTimeout(existingTimer);
+			pendingCleanupTimers.delete(filePath);
+		}
+		return;
+	} catch (cleanupError) {
+		if (isTransientCleanupLockError(cleanupError) && attempt < CLOSE_CLEANUP_MAX_RETRIES) {
+			const delayMs = CLOSE_CLEANUP_BASE_DELAY_MS * attempt;
+			const existingTimer = pendingCleanupTimers.get(filePath);
+			if (existingTimer) {
+				clearTimeout(existingTimer);
+			}
+
+			const timer = setTimeout(() => {
+				void cleanupSessionWithBackoff(projectService, filePath, attempt + 1);
+			}, delayMs);
+			pendingCleanupTimers.set(filePath, timer);
+			return;
+		}
+
+		pendingCleanupTimers.delete(filePath);
+		vscode.window.showWarningMessage(
+			`Failed to remove temp project for ${path.basename(filePath)} after retries. Ensure the process is stopped, then close the file again.`
+		);
+		console.error('CSSingleRun cleanup-on-close error:', cleanupError);
+	}
+}
+
 async function askCloseBehaviorAndPreference(): Promise<'cleanup' | 'export'> {
 	const choice = await vscode.window.showWarningMessage(
-		'Close this file session?',
+		'Do you want to export file as exporting project?',
 		{
 			modal: true,
-			detail: 'Yes: clean up temp project now. No: export project first, then clean up.'
 		},
 		'Yes',
-		'No',
-		"Don't show again"
+		'No'
 	);
 
-	if (choice === "Don't show again") {
-		await setAskBeforeClosingFile(false);
-		return 'cleanup';
-	}
+	// const showAgainSelection = await vscode.window.showQuickPick(
+	// 	[
+	// 		{
+	// 			label: 'Show again before closing file',
+	// 			picked: true
+	// 		}
+	// 	],
+	// 	{
+	// 		canPickMany: true,
+	// 		title: 'Close File Preference',
+	// 		placeHolder: 'Uncheck to stop showing this prompt (can be re-enabled from context menu)'
+	// 	}
+	// );
 
-	const showAgainSelection = await vscode.window.showQuickPick(
-		[
-			{
-				label: 'Show again before closing file',
-				picked: true
-			}
-		],
-		{
-			canPickMany: true,
-			title: 'Close File Preference',
-			placeHolder: 'Uncheck to stop showing this prompt (can be re-enabled from context menu)'
-		}
-	);
-
-	if (showAgainSelection !== undefined) {
-		const showAgain = showAgainSelection.length > 0;
-		await setAskBeforeClosingFile(showAgain);
-	}
+	// if (showAgainSelection !== undefined) {
+	// 	const showAgain = showAgainSelection.length > 0;
+	// 	await setAskBeforeClosingFile(showAgain);
+	// }
 
 	if (choice === 'No') {
 		return 'export';
@@ -235,14 +273,7 @@ export async function activate(context: vscode.ExtensionContext) {
 					}
 				}
 
-				try {
-					await projectService.cleanupSessionForFile(filePath);
-				} catch (cleanupError) {
-					vscode.window.showWarningMessage(
-						`Failed to remove temp project for ${path.basename(filePath)}. Ensure terminal/process is closed, then run the file again or close VS Code.`
-					);
-					console.error('CSSingleRun cleanup-on-close error:', cleanupError);
-				}
+				await cleanupSessionWithBackoff(projectService, filePath);
 			}
 		} catch (error) {
 			console.error('CSSingleRun close-file handler error:', error);
@@ -264,6 +295,11 @@ export async function activate(context: vscode.ExtensionContext) {
 }
 
 export function deactivate() {
+	for (const timer of pendingCleanupTimers.values()) {
+		clearTimeout(timer);
+	}
+	pendingCleanupTimers.clear();
+
 	disposeAllRunTerminals();
 	if (activeProjectService) {
 		void activeProjectService.cleanupSession();
