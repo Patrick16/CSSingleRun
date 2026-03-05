@@ -64,6 +64,10 @@ Your choice will be saved for the session.
 		vscode.window.showInformationMessage('Running project...');
 	}
 
+	static showTerminalRunStarted(): void {
+		vscode.window.showInformationMessage('Program started in terminal. Use Ctrl+C in the terminal to stop execution.');
+	}
+
 	static showDidebugStarted(): void {
 		vscode.window.showInformationMessage('Debug session started. Set breakpoints and continue.');
 	}

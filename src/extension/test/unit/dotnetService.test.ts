@@ -1,5 +1,4 @@
 import * as assert from 'assert';
-import * as path from 'path';
 import { DotnetService } from '../../services/dotnetService';
 
 suite('DotnetService', () => {
@@ -35,5 +34,10 @@ suite('DotnetService', () => {
 		const tempDir = service.getTempDirectoryForSession('test.cs');
 		assert.ok(tempDir.includes('CSSingleRun-sessions'));
 		assert.ok(tempDir.includes('session-'));
+	});
+
+	test('should build dotnet run command for terminal execution', () => {
+		const command = service.buildRunCommand('C:\\temp\\Test.csproj');
+		assert.strictEqual(command, 'dotnet run --project "C:\\temp\\Test.csproj"');
 	});
 });

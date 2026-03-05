@@ -80,4 +80,11 @@ export class ErrorHandler {
 			this.handle(error, 'Export failed');
 		}
 	}
+
+	/**
+	 * Handle terminal run/cancel errors
+	 */
+	handleTerminalError(error: any): void {
+		this.handle(error, 'Terminal run operation failed');
+	}
 }

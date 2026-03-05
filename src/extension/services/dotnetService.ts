@@ -142,4 +142,11 @@ export class DotnetService {
 			throw new Error(`Dotnet command failed: ${details}`);
 		}
 	}
+
+	/**
+	 * Build the dotnet run command used by terminal execution.
+	 */
+	buildRunCommand(csprojPath: string): string {
+		return `dotnet run --project "${csprojPath}"`;
+	}
 }

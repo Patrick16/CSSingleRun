@@ -5,6 +5,7 @@ import { ErrorHandler } from '../services/errorHandling';
 import { FrameworkPicker } from '../ui/frameworkPicker';
 
 const outputChannel = vscode.window.createOutputChannel('CSSingleRun');
+let activeRunTerminal: vscode.Terminal | undefined;
 
 /**
  * Run or debug a single C# file
@@ -102,16 +103,19 @@ export async function runSingleFile(
 			}
 		} else {
 			vscode.window.showInformationMessage('Running project...');
-			const runOutput = await dotnetService.executeDotnetCommand(
-				`run --project "${config.csprojPath}"`,
-				config.projectPath
-			);
 
-			outputChannel.appendLine('=== Run Output ===');
-			outputChannel.appendLine(runOutput || '(no run output)');
-			outputChannel.show(true);
+			if (activeRunTerminal) {
+				activeRunTerminal.dispose();
+			}
 
-			vscode.window.showInformationMessage('Program execution completed');
+			activeRunTerminal = vscode.window.createTerminal({
+				name: 'CSSingleRun',
+				cwd: config.projectPath
+			});
+
+			activeRunTerminal.show(true);
+			activeRunTerminal.sendText(dotnetService.buildRunCommand(config.csprojPath), true);
+			vscode.window.showInformationMessage('Program started in terminal. Use Ctrl+C in the terminal to stop execution.');
 		}
 	} catch (error) {
 		outputChannel.appendLine('=== Operation Failed ===');

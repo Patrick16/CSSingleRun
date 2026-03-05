@@ -42,6 +42,8 @@ src/extension/
 	- Instantly run or debug any standalone `.cs` file with no project setup required
 	- Each open C# file gets its own isolated temp project/session
 	- Breakpoints work as expected in the active editor
+	- Run mode uses the standard VS Code terminal for real-time output and interactive input
+	- Stop a running program at any time with `Ctrl+C` directly in the terminal
 
 - **.NET Framework Selection**
 	- Choose from installed .NET SDKs/runtimes for each session
@@ -62,6 +64,8 @@ src/extension/
 ## Usage
 
 - Right-click a `.cs` file or use the Command Palette to access all features under the `CSSingleRun` submenu
+- When running a file, use the standard terminal to interact with your app (type input as prompted)
+- To cancel a running process, focus the terminal and press `Ctrl+C`
 - Hotkeys (in C# files):
 	- `Ctrl+Alt+R` — Run
 	- `Ctrl+Alt+D` — Debug
