@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as path from 'path';
 import { DotnetService } from './services/dotnetService';
 import { ProjectService } from './services/projectService';
 import { NugetService } from './services/nugetService';
@@ -32,8 +33,14 @@ async function askCloseBehaviorAndPreference(): Promise<'cleanup' | 'export'> {
 			detail: 'Yes: clean up temp project now. No: export project first, then clean up.'
 		},
 		'Yes',
-		'No'
+		'No',
+		"Don't show again"
 	);
+
+	if (choice === "Don't show again") {
+		await setAskBeforeClosingFile(false);
+		return 'cleanup';
+	}
 
 	const showAgainSelection = await vscode.window.showQuickPick(
 		[
@@ -49,8 +56,10 @@ async function askCloseBehaviorAndPreference(): Promise<'cleanup' | 'export'> {
 		}
 	);
 
-	const showAgain = (showAgainSelection ?? []).length > 0;
-	await setAskBeforeClosingFile(showAgain);
+	if (showAgainSelection !== undefined) {
+		const showAgain = showAgainSelection.length > 0;
+		await setAskBeforeClosingFile(showAgain);
+	}
 
 	if (choice === 'No') {
 		return 'export';
@@ -226,10 +235,17 @@ export async function activate(context: vscode.ExtensionContext) {
 					}
 				}
 
-				await projectService.cleanupSessionForFile(filePath);
+				try {
+					await projectService.cleanupSessionForFile(filePath);
+				} catch (cleanupError) {
+					vscode.window.showWarningMessage(
+						`Failed to remove temp project for ${path.basename(filePath)}. Ensure terminal/process is closed, then run the file again or close VS Code.`
+					);
+					console.error('CSSingleRun cleanup-on-close error:', cleanupError);
+				}
 			}
-		} catch {
-			// ignore cleanup-on-close errors
+		} catch (error) {
+			console.error('CSSingleRun close-file handler error:', error);
 		}
 	});
 

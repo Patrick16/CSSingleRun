@@ -126,6 +126,12 @@
           "submenu": "CSSingleRun.submenu",
           "when": "editorLangId == csharp",
           "group": "navigation@10"
+        },
+        {
+          "command": "extension.toggleAskBeforeClosingFile",
+          "when": "editorLangId == csharp",
+          "group": "navigation@11",
+          "toggled": "config.cssinglerun.askBeforeClosingFile"
         }
       ],
       "explorer/context": [
@@ -133,6 +139,12 @@
           "submenu": "CSSingleRun.submenu",
           "when": "resourceExtname == .cs",
           "group": "navigation@10"
+        },
+        {
+          "command": "extension.toggleAskBeforeClosingFile",
+          "when": "resourceExtname == .cs",
+          "group": "navigation@11",
+          "toggled": "config.cssinglerun.askBeforeClosingFile"
         }
       ],
       "CSSingleRun.submenu": [

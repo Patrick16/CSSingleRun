@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as path from 'path';
 import { ProjectService } from '../services/projectService';
 import { DotnetService, FrameworkVersion } from '../services/dotnetService';
 import { ErrorHandler } from '../services/errorHandling';
@@ -8,7 +9,7 @@ const outputChannel = vscode.window.createOutputChannel('CSSingleRun');
 const runTerminalsByFile = new Map<string, vscode.Terminal>();
 
 function normalizeFilePath(filePath: string): string {
-	return filePath.toLowerCase();
+	return path.normalize(filePath).toLowerCase();
 }
 
 function registerRunTerminal(filePath: string, terminal: vscode.Terminal): void {
