@@ -2,6 +2,40 @@
 
 A Visual Studio Code extension for running, debugging, and exporting single C# files—no .csproj or solution required. Each open file gets its own isolated temp project with full .NET and NuGet support.
 
+
+## Project Structure
+
+```
+src/extension/
+├── extension.ts               # Main extension entry point
+├── commands/
+│   ├── runDebugSingleFile.ts  # Run/Debug command implementation
+│   └── exportProject.ts       # Export command implementation
+├── services/
+│   ├── dotnetService.ts       # .NET SDK detection and management
+│   ├── projectService.ts      # Project/csproj generation
+│   ├── nugetService.ts        # NuGet package search
+│   └── errorHandling.ts       # Error handling utilities
+├── ui/
+│   ├── frameworkPicker.ts     # Framework selection UI
+│   ├── packageManager.ts      # Package management UI
+│   └── messages.ts            # User-facing messages
+├── test/
+│   ├── runTest.ts             # Test runner
+│   ├── unit/
+│   │   ├── dotnetService.test.ts
+│   │   ├── projectService.test.ts
+│   │   └── nugetService.test.ts
+│   ├── contract/
+│   └── integration/
+├── util/                       # Utility helpers (if present)
+├── package.json                # Extension metadata and dependencies
+├── tsconfig.json               # TypeScript configuration
+├── README.md                   # Main extension documentation
+├── DEVELOPMENT.md              # Development guide
+└── out/                        # Compiled JavaScript (generated)
+```
+
 ## Features
 
 - **Run & Debug Single C# Files**

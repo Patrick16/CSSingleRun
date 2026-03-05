@@ -1,34 +1,37 @@
 # Development Guide for CSSingleRun
 
+
 ## Project Structure
 
 ```
 src/extension/
-├── package.json                    # Extension metadata and dependencies
-├── tsconfig.json                   # TypeScript configuration
-├── src/
-│   ├── extension.ts               # Main extension entry point
-│   ├── test/
-│   │   ├── runTest.ts             # Test runner
-│   │   ├── unit/
-│   │   │   ├── dotnetService.test.ts
-│   │   │   ├── projectService.test.ts
-│   │   │   └── nugetService.test.ts
-│   │   ├── contract/
-│   │   └── integration/
-│   ├── commands/
-│   │   ├── runDebugSingleFile.ts  # Run/Debug command implementation
-│   │   └── exportProject.ts        # Export command implementation
-│   ├── services/
-│   │   ├── dotnetService.ts       # .NET SDK detection and management
-│   │   ├── projectService.ts      # Project/csproj generation
-│   │   ├── nugetService.ts        # NuGet package search
-│   │   └── errorHandling.ts       # Error handling utilities
-│   └── ui/
-│       ├── frameworkPicker.ts     # Framework selection UI
-│       ├── packageManager.ts       # Package management UI
-│       └── messages.ts             # User-facing messages
-└── out/                            # Compiled JavaScript (generated)
+├── extension.ts               # Main extension entry point
+├── commands/
+│   ├── runDebugSingleFile.ts  # Run/Debug command implementation
+│   └── exportProject.ts       # Export command implementation
+├── services/
+│   ├── dotnetService.ts       # .NET SDK detection and management
+│   ├── projectService.ts      # Project/csproj generation
+│   ├── nugetService.ts        # NuGet package search
+│   └── errorHandling.ts       # Error handling utilities
+├── ui/
+│   ├── frameworkPicker.ts     # Framework selection UI
+│   ├── packageManager.ts      # Package management UI
+│   └── messages.ts            # User-facing messages
+├── test/
+│   ├── runTest.ts             # Test runner
+│   ├── unit/
+│   │   ├── dotnetService.test.ts
+│   │   ├── projectService.test.ts
+│   │   └── nugetService.test.ts
+│   ├── contract/
+│   └── integration/
+├── util/                       # Utility helpers (if present)
+├── package.json                # Extension metadata and dependencies
+├── tsconfig.json               # TypeScript configuration
+├── README.md                   # Main extension documentation
+├── DEVELOPMENT.md              # This development guide
+└── out/                        # Compiled JavaScript (generated)
 ```
 
 ## Setup
