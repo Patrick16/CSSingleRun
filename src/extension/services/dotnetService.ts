@@ -1,4 +1,4 @@
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -12,6 +12,25 @@ export interface FrameworkVersion {
 export class DotnetService {
 	private frameworks: FrameworkVersion[] | null = null;
 
+	private runDotnet(args: string[], options?: any): string {
+		return execFileSync('dotnet', args, {
+			encoding: 'utf-8',
+			stdio: 'pipe',
+			maxBuffer: 10 * 1024 * 1024,
+			...options
+		});
+	}
+
+	private parseCommandArgs(command: string): string[] {
+		const args: string[] = [];
+		const pattern = /"([^"]*)"|(\S+)/g;
+		let match: RegExpExecArray | null;
+		while ((match = pattern.exec(command)) !== null) {
+			args.push(match[1] ?? match[2]);
+		}
+		return args;
+	}
+
 	/**
 	 * Detect all installed .NET frameworks
 	 */
@@ -24,7 +43,7 @@ export class DotnetService {
 
 		try {
 			// Run 'dotnet --list-sdks' to get installed SDKs
-			const output = execSync('dotnet --list-sdks', { encoding: 'utf-8' });
+			const output = this.runDotnet(['--list-sdks']);
 			const lines = output.trim().split('\n');
 
 			for (const line of lines) {
@@ -43,7 +62,7 @@ export class DotnetService {
 
 			// Also check for installed runtimes with 'dotnet --list-runtimes'
 			try {
-				const runtimeOutput = execSync('dotnet --list-runtimes', { encoding: 'utf-8' });
+				const runtimeOutput = this.runDotnet(['--list-runtimes']);
 				const runtimeLines = runtimeOutput.trim().split('\n');
 				for (const line of runtimeLines) {
 					// Format: "Microsoft.NETCore.App X.Y.Z [path]"
@@ -99,7 +118,7 @@ export class DotnetService {
 	 */
 	async isDotnetAvailable(): Promise<boolean> {
 		try {
-			execSync('dotnet --version', { encoding: 'utf-8' });
+			this.runDotnet(['--version']);
 			return true;
 		} catch {
 			return false;
@@ -125,13 +144,11 @@ export class DotnetService {
 	/**
 	 * Run dotnet command in a directory
 	 */
-	async executeDotnetCommand(command: string, workingDirectory: string, options?: any): Promise<string> {
+	async executeDotnetCommand(command: string | string[], workingDirectory: string, options?: any): Promise<string> {
 		try {
-			const output = execSync(`dotnet ${command}`, {
-				encoding: 'utf-8',
+			const args = Array.isArray(command) ? command : this.parseCommandArgs(command);
+			const output = this.runDotnet(args, {
 				cwd: workingDirectory,
-				stdio: 'pipe',
-				maxBuffer: 10 * 1024 * 1024,
 				...options
 			});
 			return output;
