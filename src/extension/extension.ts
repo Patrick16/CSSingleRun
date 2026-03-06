@@ -70,23 +70,22 @@ async function cleanupSessionWithBackoff(projectService: ProjectService, filePat
 	}
 }
 
-async function askCloseBehaviorAndPreference(): Promise<'cleanup' | 'export'> {
-	let choice: string | undefined;
-	
-	// Keep asking until user makes a choice (no cancel option)
-	while (!choice) {
-		choice = await vscode.window.showWarningMessage(
-			'Do you want to export file as project?',
-			{
-				modal: true,
-			},
-			'Yes',
-			'No'
-		);
-	}
+async function askCloseBehaviorAndPreference(): Promise<'cleanup' | 'export' | 'cancel'> {
+	const choice = await vscode.window.showWarningMessage(
+		'Do you want to export file as project?',
+		{
+			modal: true,
+		},
+		'Yes',
+		'No',
+		'Cancel'
+	);
 
 	if (choice === 'Yes') {
 		return 'export';
+	}
+	if (choice === 'Cancel') {
+		return 'cancel';
 	}
 
 	return 'cleanup';
@@ -256,6 +255,10 @@ export async function activate(context: vscode.ExtensionContext) {
 					const behavior = await askCloseBehaviorAndPreference();
 					if (behavior === 'export') {
 						await exportProject(projectService, filePath);
+					}
+					if (behavior === 'cancel') {
+						// User cancelled: skip cleanup and export
+						return;
 					}
 				}
 
