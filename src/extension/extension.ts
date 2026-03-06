@@ -15,7 +15,8 @@ const ASK_BEFORE_CLOSE_SETTING = 'askBeforeClosingFile';
 const CLOSE_CLEANUP_MAX_RETRIES = 8;
 const CLOSE_CLEANUP_BASE_DELAY_MS = 400;
 const pendingCleanupTimers = new Map<string, NodeJS.Timeout>();
-let isPromptingRemainingSessions = false;
+let isDeactivating = false;
+const handledSessionPaths = new Set<string>();
 
 async function setAskBeforeClosingFile(enabled: boolean): Promise<void> {
 	await vscode.workspace.getConfiguration(CONFIG_SECTION).update(
@@ -91,42 +92,6 @@ async function askCloseBehaviorAndPreference(): Promise<'cleanup' | 'export' | '
 	return 'cleanup';
 }
 
-async function resolveCloseBehavior(
-	projectService: ProjectService,
-	filePath: string,
-	uriToReopenOnCancel?: vscode.Uri
-): Promise<'proceed' | 'cancel'> {
-	if (!shouldAskBeforeClosingFile()) {
-		return 'proceed';
-	}
-
-	const hasSession = !!projectService.getConfig(filePath);
-	if (!hasSession) {
-		return 'proceed';
-	}
-
-	const behavior = await askCloseBehaviorAndPreference();
-	if (behavior === 'export') {
-		await exportProject(projectService, filePath);
-	}
-
-	if (behavior === 'cancel') {
-		if (uriToReopenOnCancel) {
-			try {
-				await vscode.window.showTextDocument(uriToReopenOnCancel, {
-					preview: false,
-					preserveFocus: false,
-				});
-			} catch {
-				// Ignore reopen failures
-			}
-		}
-
-		return 'cancel';
-	}
-
-	return 'proceed';
-}
 
 export async function activate(context: vscode.ExtensionContext) {
 	console.log('CSSingleRun extension activated');
@@ -275,6 +240,9 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	const closeDocCleanup = vscode.workspace.onDidCloseTextDocument(async (document) => {
 		try {
+			if (isDeactivating) {
+				return; // Let deactivate() handle shutdown prompting
+			}
 			if (document.languageId !== 'csharp') {
 				return;
 			}
@@ -287,37 +255,34 @@ export async function activate(context: vscode.ExtensionContext) {
 				const filePath = document.uri.fsPath;
 				disposeRunTerminalForFile(filePath);
 
-				const closeDecision = await resolveCloseBehavior(projectService, filePath, document.uri);
-				if (closeDecision === 'cancel') {
+				const hasSession = !!projectService.getConfig(filePath);
+				if (!hasSession) {
 					return;
 				}
 
-				await cleanupSessionWithBackoff(projectService, filePath);
-			}
-		} catch (error) {
-			console.error('CSSingleRun close-file handler error:', error);
-		}
-	});
-
-	const visibleEditorsWatcher = vscode.window.onDidChangeVisibleTextEditors(async (editors) => {
-		if (editors.length > 0 || !shouldAskBeforeClosingFile() || isPromptingRemainingSessions) {
-			return;
-		}
-
-		isPromptingRemainingSessions = true;
-		try {
-			for (const filePath of projectService.getSessionFilePaths()) {
-				const closeDecision = await resolveCloseBehavior(projectService, filePath);
-				if (closeDecision === 'cancel') {
-					continue;
+				if (shouldAskBeforeClosingFile()) {
+					const behavior = await askCloseBehaviorAndPreference();
+					if (behavior === 'cancel') {
+						try {
+							await vscode.window.showTextDocument(document.uri, {
+								preview: false,
+								preserveFocus: false,
+							});
+						} catch {
+							// Ignore reopen failures
+						}
+						return;
+					}
+					if (behavior === 'export') {
+						await exportProject(projectService, filePath);
+					}
 				}
 
 				await cleanupSessionWithBackoff(projectService, filePath);
+				handledSessionPaths.add(path.normalize(filePath).toLowerCase());
 			}
 		} catch (error) {
-			console.error('CSSingleRun shutdown close-flow error:', error);
-		} finally {
-			isPromptingRemainingSessions = false;
+			console.error('CSSingleRun close-file handler error:', error);
 		}
 	});
 
@@ -331,21 +296,46 @@ export async function activate(context: vscode.ExtensionContext) {
 		exportCmd,
 		toggleAskBeforeCloseCmd,
 		closeTerminalCleanup,
-		closeDocCleanup,
-		visibleEditorsWatcher
+		closeDocCleanup
 	);
 }
 
 export async function deactivate(): Promise<void> {
+	isDeactivating = true;
+
 	for (const timer of pendingCleanupTimers.values()) {
 		clearTimeout(timer);
 	}
 	pendingCleanupTimers.clear();
 
 	disposeAllRunTerminals();
+
 	if (activeProjectService) {
-		await activeProjectService.cleanupSession();
+		const remainingPaths = activeProjectService.getSessionFilePaths()
+			.filter(fp => !handledSessionPaths.has(path.normalize(fp).toLowerCase()));
+
+		for (const filePath of remainingPaths) {
+			disposeRunTerminalForFile(filePath);
+
+			if (shouldAskBeforeClosingFile()) {
+				const behavior = await askCloseBehaviorAndPreference();
+				if (behavior === 'cancel') {
+					continue;
+				}
+				if (behavior === 'export') {
+					await exportProject(activeProjectService, filePath);
+				}
+			}
+
+			try {
+				await activeProjectService.cleanupSessionForFile(filePath);
+			} catch (error) {
+				console.error('CSSingleRun deactivate cleanup error:', error);
+			}
+		}
+
 		activeProjectService = null;
 	}
+
 	console.log('CSSingleRun extension deactivated');
 }
