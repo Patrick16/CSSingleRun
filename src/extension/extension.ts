@@ -253,10 +253,10 @@ export async function activate(context: vscode.ExtensionContext) {
 
 			if (!stillOpen) {
 				const filePath = document.uri.fsPath;
-				disposeRunTerminalForFile(filePath);
 
 				const hasSession = !!projectService.getConfig(filePath);
 				if (!hasSession) {
+					disposeRunTerminalForFile(filePath);
 					return;
 				}
 
@@ -278,6 +278,7 @@ export async function activate(context: vscode.ExtensionContext) {
 					}
 				}
 
+				disposeRunTerminalForFile(filePath);
 				await cleanupSessionWithBackoff(projectService, filePath);
 				handledSessionPaths.add(path.normalize(filePath).toLowerCase());
 			}
@@ -319,9 +320,7 @@ export async function deactivate(): Promise<void> {
 
 			if (shouldAskBeforeClosingFile()) {
 				const behavior = await askCloseBehaviorAndPreference();
-				if (behavior === 'cancel') {
-					continue;
-				}
+				// On VS Code shutdown, Cancel still cleans up (can't reopen)
 				if (behavior === 'export') {
 					await exportProject(activeProjectService, filePath);
 				}
