@@ -237,6 +237,13 @@ ${itemGroupContent ? `  <ItemGroup>\n${itemGroupContent}  </ItemGroup>\n` : ''}
 	}
 
 	/**
+	 * Get all source file paths that currently have an active session.
+	 */
+	getSessionFilePaths(): string[] {
+		return Array.from(this.sessions.values()).map(session => session.csFilePath);
+	}
+
+	/**
 	 * Regenerate csproj with current config
 	 */
 	private regenerateCsproj(config: ProjectConfig): void {

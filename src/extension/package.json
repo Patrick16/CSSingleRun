@@ -175,6 +175,11 @@
         {
           "command": "extension.exportProject",
           "group": "3_project@1"
+        },
+        {
+          "command": "extension.toggleAskBeforeClosingFile",
+          "group": "3_project@2",
+          "toggled": "config.cssinglerun.askBeforeClosingFile"
         }
       ]
     },
