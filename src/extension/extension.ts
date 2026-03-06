@@ -13,6 +13,7 @@ let activeProjectService: ProjectService | null = null;
 let extensionContext: vscode.ExtensionContext | null = null;
 const CONFIG_SECTION = 'cssinglerun';
 const ASK_BEFORE_CLOSE_SETTING = 'askBeforeClosingFile';
+const ASK_BEFORE_CLOSE_CONTEXT_KEY = 'cssinglerun.askBeforeClosingFileEnabled';
 const CLOSE_CLEANUP_MAX_RETRIES = 8;
 const CLOSE_CLEANUP_BASE_DELAY_MS = 400;
 const pendingCleanupTimers = new Map<string, NodeJS.Timeout>();
@@ -24,6 +25,11 @@ async function setAskBeforeClosingFile(enabled: boolean): Promise<void> {
 		enabled,
 		vscode.ConfigurationTarget.Global
 	);
+	await vscode.commands.executeCommand('setContext', ASK_BEFORE_CLOSE_CONTEXT_KEY, enabled);
+}
+
+async function syncAskBeforeClosingFileContext(): Promise<void> {
+	await vscode.commands.executeCommand('setContext', ASK_BEFORE_CLOSE_CONTEXT_KEY, shouldAskBeforeClosingFile());
 }
 
 function shouldAskBeforeClosingFile(): boolean {
@@ -112,6 +118,16 @@ export async function activate(context: vscode.ExtensionContext) {
 	if (savedSessions) {
 		projectService.restoreSessions(savedSessions);
 	}
+
+	// Sync context key for menu checkmark on startup
+	await syncAskBeforeClosingFileContext();
+
+	// Watch for configuration changes to keep context key in sync
+	const configChangeListener = vscode.workspace.onDidChangeConfiguration(async e => {
+		if (e.affectsConfiguration(`${CONFIG_SECTION}.${ASK_BEFORE_CLOSE_SETTING}`)) {
+			await syncAskBeforeClosingFileContext();
+		}
+	});
 
 	// Clean up truly stale sessions (older than 7 days), preserving restored ones
 	await projectService.cleanupStaleSessions(168);
@@ -272,15 +288,16 @@ export async function activate(context: vscode.ExtensionContext) {
 				if (shouldAskBeforeClosingFile()) {
 					const behavior = await askCloseBehaviorAndPreference();
 					if (behavior === 'cancel') {
-						try {
-							const reopenedDoc = await vscode.workspace.openTextDocument(filePath);
-							await vscode.window.showTextDocument(reopenedDoc, {
+						// Defer reopen so it happens after VS Code finishes processing the close event.
+						// Opening inside the handler can cause VS Code to immediately emit another
+						// onDidCloseTextDocument for the same path, making the prompt never reappear.
+						setTimeout(() => {
+						void vscode.workspace.openTextDocument(filePath).then(reopenedDoc =>
+							vscode.window.showTextDocument(reopenedDoc, {
 								preview: false,
 								preserveFocus: false,
-							});
-						} catch {
-							// Ignore reopen failures
-						}
+							}), () => { /* ignore reopen failures */ });
+						}, 150);
 						return;
 					}
 					if (behavior === 'export') {
@@ -305,6 +322,7 @@ export async function activate(context: vscode.ExtensionContext) {
 		showSessionInfoCmd,
 		exportCmd,
 		toggleAskBeforeCloseCmd,
+		configChangeListener,
 		closeTerminalCleanup,
 		closeDocCleanup
 	);

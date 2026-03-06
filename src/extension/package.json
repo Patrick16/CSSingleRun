@@ -167,7 +167,7 @@
         {
           "command": "extension.toggleAskBeforeClosingFile",
           "group": "3_project@2",
-          "toggled": "config.cssinglerun.askBeforeClosingFile"
+          "toggled": "cssinglerun.askBeforeClosingFileEnabled"
         }
       ]
     },
