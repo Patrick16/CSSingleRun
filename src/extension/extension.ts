@@ -272,8 +272,11 @@ export async function activate(context: vscode.ExtensionContext) {
 				return;
 			}
 
-			const stillOpen = vscode.workspace.textDocuments.some(doc =>
-				doc.languageId === 'csharp' && doc.uri.fsPath === document.uri.fsPath
+			const stillOpen = vscode.window.tabGroups.all.some(group =>
+				group.tabs.some(tab =>
+					tab.input instanceof vscode.TabInputText &&
+					tab.input.uri.fsPath === document.uri.fsPath
+				)
 			);
 
 			if (!stillOpen) {
