@@ -7,7 +7,7 @@
   },
   "displayName": "Run & Debug Single C# Files",
   "description": "Run and debug single .cs files without configuring csproj or solution. Manage .NET frameworks and NuGet packages.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "engines": {
     "vscode": "^1.75.0"
   },
@@ -126,12 +126,6 @@
           "submenu": "CSSingleRun.submenu",
           "when": "editorLangId == csharp",
           "group": "navigation@10"
-        },
-        {
-          "command": "extension.toggleAskBeforeClosingFile",
-          "when": "editorLangId == csharp",
-          "group": "navigation@11",
-          "toggled": "config.cssinglerun.askBeforeClosingFile"
         }
       ],
       "explorer/context": [
@@ -139,12 +133,6 @@
           "submenu": "CSSingleRun.submenu",
           "when": "resourceExtname == .cs",
           "group": "navigation@10"
-        },
-        {
-          "command": "extension.toggleAskBeforeClosingFile",
-          "when": "resourceExtname == .cs",
-          "group": "navigation@11",
-          "toggled": "config.cssinglerun.askBeforeClosingFile"
         }
       ],
       "CSSingleRun.submenu": [

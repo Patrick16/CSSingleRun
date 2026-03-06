@@ -10,7 +10,8 @@
 
 Enable interactive console input, real-time output, and process cancellation (via Ctrl+C) for running files by leveraging the standard VS Code terminal window. No custom output window is required; the standard terminal is preferred for native UX and simplicity. The feature will allow users to provide input, view output in real time, and cancel execution at any time, matching the behavior of a real terminal session.
 
-Additionally, when a file run in a temp project folder is closed, a context window should appear (unless disabled) asking if the user wants to export the project before cleanup, with Yes/No options and a "Show again" checkbox (checked by default, syncs with context menu). If Yes is selected or the window is not shown, default cleanup logic is applied and the temp folder is removed. If No is selected, export project logic is run. The "Show again" checkbox state is synced with a context menu option "Ask about exporting before closing file". If unchecked, the window will not appear again until re-enabled in the context menu. By default, project cleanup logic is applied when the file closes and removes the temp project folder for the current session.
+
+Additionally, when a file run in a temp project folder is closed, or when VS Code is shut down, a context window should appear (unless disabled) for each open temp session, asking if the user wants to export the project before cleanup, with Yes/No options, a single Cancel (dismiss) option, and a "Show again" checkbox (checked by default, always synced with the context menu). If Yes is selected or the window is not shown, default cleanup logic is applied and the temp folder is removed. If No is selected, export project logic is run. If Cancel is chosen (or the window is dismissed), the file is not closed and the temp folder is not deleted. The "Show again" checkbox state is always synced with a context menu option "Ask before closing file" (visible and checkmarked in both editor and explorer context menus). If unchecked, the window will not appear again until re-enabled in the context menu. By default, project cleanup logic is applied when the file closes and removes the temp project folder for the current session.
 
 ## Technical Context
 
@@ -24,11 +25,13 @@ Additionally, when a file run in a temp project folder is closed, a context wind
 **Constraints**: Use standard VS Code terminal for input/output (custom output window not required or preferred). User must be able to cancel running process with Ctrl+C.
 **Scale/Scope**: Single-user, interactive session per run
 
+
 **Context Window and Menu Logic**:
-- Show a modal dialog (context window) with Yes/No options and a "Show again" checkbox when closing a file in a temp project folder, unless disabled.
-- Checkbox is checked by default and syncs with a context menu option "Ask about exporting before closing file".
+- Show a modal dialog (context window) with Yes/No options, a single Cancel (dismiss) option, and a "Show again" checkbox when closing a file in a temp project folder or shutting down VS Code, unless disabled.
+- Checkbox is checked by default and always synced with a context menu option "Ask before closing file" (visible and checkmarked in both editor and explorer context menus).
 - If Yes is selected or the window is not shown, apply default cleanup logic and remove the temp folder.
 - If No is selected, run export project logic.
+- If Cancel is chosen (or the window is dismissed), the file is not closed and the temp folder is not deleted (file is reopened if closed).
 - If the checkbox is unchecked, do not show the window again until re-enabled in the context menu.
 - By default, project cleanup logic is applied when the file closes and removes the temp project folder for the current session.
 

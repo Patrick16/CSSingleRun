@@ -51,22 +51,25 @@ As a user running a file, I want to be able to cancel the running process by ent
 
 ---
 
+
 ### User Story 4 - Context Window for Export/Close (Priority: P1)
 
-As a user, when I close a file that was run in a temp project folder, I want a context window to appear asking if I want to export the project before cleanup, with options Yes/No, and a "Show again" checkbox (checked by default, syncs with context menu). If I choose Yes, the default cleanup logic is applied. If I choose No, the export project logic is run. If the checkbox is unchecked, this window will not appear again until re-enabled in the context menu.
+As a user, when I close a file that was run in a temp project folder, I want a context window to appear (including on VS Code shutdown) asking if I want to export the project before cleanup, with options Yes/No, and a "Show again" checkbox (checked by default, always synced with the context menu). If I choose Yes, the default cleanup logic is applied. If I choose No, the export project logic is run. If I dismiss the window (Cancel), the file is not closed and the temp folder is not deleted. If the checkbox is unchecked, this window will not appear again until re-enabled in the context menu.
 
 **Why this priority**: Prevents accidental loss of work, gives user control over export, and provides a clear, user-friendly workflow for project cleanup.
 
-**Independent Test**: Can be fully tested by running a file, closing it, and verifying the context window appears with correct options and checkbox behavior, and that the correct logic is triggered based on user choice and checkbox state.
+**Independent Test**: Can be fully tested by running a file, closing it or shutting down VS Code, and verifying the context window appears with correct options and checkbox behavior, and that the correct logic is triggered based on user choice and checkbox state.
 
 **Acceptance Scenarios**:
 
-1. **Given** a file in a temp project folder, **When** the user closes the file, **Then** a context window appears with Yes/No options and a checked "Show again" checkbox.
+1. **Given** a file in a temp project folder, **When** the user closes the file or shuts down VS Code, **Then** a context window appears with Yes/No options, a single Cancel (dismiss) option, and a checked "Show again" checkbox.
 2. **Given** the context window, **When** the user selects Yes, **Then** the default cleanup logic is applied and the temp folder is removed.
 3. **Given** the context window, **When** the user selects No, **Then** the export project logic is run.
 4. **Given** the context window, **When** the user unchecks "Show again", **Then** the window will not appear again until re-enabled in the context menu.
-5. **Given** the context menu, **When** the user toggles "Ask about exporting before closing file", **Then** the context window behavior is enabled/disabled accordingly and the checkbox state is synced.
-6. **Given** the default state, **When** the user closes a file, **Then** the default cleanup logic is applied and the temp folder is removed if the context window is not shown.
+5. **Given** the context menu, **When** the user toggles "Ask about exporting before closing file", **Then** the context window behavior is enabled/disabled accordingly and the checkbox state is always synced.
+6. **Given** the context window, **When** the user clicks Cancel or dismisses the window, **Then** the file is not closed and the temp folder is not deleted.
+7. **Given** the editor or explorer context menu, **When** the user views "Ask before closing file", **Then** a checkmark is always shown for the enabled state and is always in sync with the checkbox in the context window.
+8. **Given** the default state, **When** the user closes a file, **Then** the default cleanup logic is applied and the temp folder is removed if the context window is not shown.
 
 ---
 

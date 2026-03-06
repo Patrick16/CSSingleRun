@@ -67,16 +67,17 @@ description: "Task list for Console Input Output feature"
 
 ---
 
+
 ## Phase 7: Context Window, Export, and Cleanup Logic
 
-**Goal**: Implement context window with Yes/No options and "Show again" checkbox (synced with context menu) when closing a file in a temp project folder. Ensure correct logic for cleanup and export, and default cleanup when window is not shown.
+**Goal**: Implement context window with Yes/No options, a single Cancel (dismiss) option, and a "Show again" checkbox (always synced with context menu) when closing a file in a temp project folder or shutting down VS Code. Ensure correct logic for cleanup, export, and cancel, and default cleanup when window is not shown.
 
-- [X] T021 Show context window with Yes/No options and a checked "Show again" checkbox when closing a file in a temp project folder (unless disabled)
-- [X] T022 Implement logic: if Yes is selected or window is not shown, apply default cleanup and remove temp folder; if No is selected, run export project logic
-- [X] T023 Sync "Show again" checkbox state with context menu option "Ask about exporting before closing file"
-- [X] T024 Add context menu option "Ask about exporting before closing file" (checked by default, toggles window behavior)
-- [X] T025 Persist checkbox/menu state so window does not appear if unchecked, until re-enabled in context menu
-- [X] T026 Update documentation and tests for new context window, checkbox, and menu logic
+- [X] T021 Show context window with Yes/No options, a single Cancel (dismiss) option, and a checked "Show again" checkbox when closing a file in a temp project folder or shutting down VS Code (unless disabled)
+- [X] T022 Implement logic: if Yes is selected or window is not shown, apply default cleanup and remove temp folder; if No is selected, run export project logic; if Cancel is chosen or window is dismissed, do not close file and do not delete temp folder (reopen file if needed)
+- [X] T023 Sync "Show again" checkbox state with context menu option "Ask before closing file" (visible and checkmarked in both editor and explorer context menus)
+- [X] T024 Add context menu option "Ask before closing file" (checked by default, toggles window behavior, always in sync with checkbox)
+- [X] T025 Persist checkbox/menu state so window does not appear if unchecked, until re-enabled in the context menu
+- [X] T026 Update documentation and tests for new context window, checkbox, menu logic, and shutdown prompt behavior
 
 ---
 
