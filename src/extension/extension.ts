@@ -77,14 +77,13 @@ async function askCloseBehaviorAndPreference(): Promise<'cleanup' | 'export' | '
 			modal: true,
 		},
 		'Yes',
-		'No',
-		'Cancel'
+		'No'
 	);
 
 	if (choice === 'Yes') {
 		return 'export';
 	}
-	if (choice === 'Cancel') {
+	if (choice === undefined) {
 		return 'cancel';
 	}
 
@@ -257,7 +256,15 @@ export async function activate(context: vscode.ExtensionContext) {
 						await exportProject(projectService, filePath);
 					}
 					if (behavior === 'cancel') {
-						// User cancelled: skip cleanup and export
+						// Reopen file so cancel behaves like "do not close".
+						try {
+							await vscode.window.showTextDocument(document.uri, {
+								preview: false,
+								preserveFocus: false,
+							});
+						} catch {
+							// Ignore reopen failures (for example during window shutdown)
+						}
 						return;
 					}
 				}
@@ -283,7 +290,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	);
 }
 
-export function deactivate() {
+export async function deactivate(): Promise<void> {
 	for (const timer of pendingCleanupTimers.values()) {
 		clearTimeout(timer);
 	}
@@ -291,7 +298,33 @@ export function deactivate() {
 
 	disposeAllRunTerminals();
 	if (activeProjectService) {
-		void activeProjectService.cleanupSession();
+		if (shouldAskBeforeClosingFile()) {
+			const openCSharpDocuments = vscode.workspace.textDocuments
+				.filter(doc => doc.languageId === 'csharp')
+				.map(doc => doc.uri.fsPath);
+
+			const uniqueOpenPaths = Array.from(new Set(openCSharpDocuments.map(filePath => path.normalize(filePath).toLowerCase())));
+			for (const normalizedPath of uniqueOpenPaths) {
+				const matchingPath = openCSharpDocuments.find(filePath => path.normalize(filePath).toLowerCase() === normalizedPath);
+				if (!matchingPath || !activeProjectService.getConfig(matchingPath)) {
+					continue;
+				}
+
+				const behavior = await askCloseBehaviorAndPreference();
+				if (behavior === 'cancel') {
+					continue;
+				}
+
+				if (behavior === 'export') {
+					await exportProject(activeProjectService, matchingPath);
+				}
+
+				await cleanupSessionWithBackoff(activeProjectService, matchingPath);
+			}
+		} else {
+			await activeProjectService.cleanupSession();
+		}
+
 		activeProjectService = null;
 	}
 	console.log('CSSingleRun extension deactivated');

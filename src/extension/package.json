@@ -126,6 +126,12 @@
           "submenu": "CSSingleRun.submenu",
           "when": "editorLangId == csharp",
           "group": "navigation@10"
+        },
+        {
+          "command": "extension.toggleAskBeforeClosingFile",
+          "when": "editorLangId == csharp",
+          "group": "navigation@11",
+          "toggled": "config.cssinglerun.askBeforeClosingFile"
         }
       ],
       "explorer/context": [
@@ -169,11 +175,6 @@
         {
           "command": "extension.exportProject",
           "group": "3_project@1"
-        },
-        {
-          "command": "extension.toggleAskBeforeClosingFile",
-          "group": "3_project@2",
-          "toggled": "config.cssinglerun.askBeforeClosingFile"
         }
       ]
     },
