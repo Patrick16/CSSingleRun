@@ -71,35 +71,21 @@ async function cleanupSessionWithBackoff(projectService: ProjectService, filePat
 }
 
 async function askCloseBehaviorAndPreference(): Promise<'cleanup' | 'export'> {
-	const choice = await vscode.window.showWarningMessage(
-		'Do you want to export file as exporting project?',
-		{
-			modal: true,
-		},
-		'Yes',
-		'No'
-	);
+	let choice: string | undefined;
+	
+	// Keep asking until user makes a choice (no cancel option)
+	while (!choice) {
+		choice = await vscode.window.showWarningMessage(
+			'Do you want to export file as project?',
+			{
+				modal: true,
+			},
+			'Yes',
+			'No'
+		);
+	}
 
-	// const showAgainSelection = await vscode.window.showQuickPick(
-	// 	[
-	// 		{
-	// 			label: 'Show again before closing file',
-	// 			picked: true
-	// 		}
-	// 	],
-	// 	{
-	// 		canPickMany: true,
-	// 		title: 'Close File Preference',
-	// 		placeHolder: 'Uncheck to stop showing this prompt (can be re-enabled from context menu)'
-	// 	}
-	// );
-
-	// if (showAgainSelection !== undefined) {
-	// 	const showAgain = showAgainSelection.length > 0;
-	// 	await setAskBeforeClosingFile(showAgain);
-	// }
-
-	if (choice === 'No') {
+	if (choice === 'Yes') {
 		return 'export';
 	}
 
