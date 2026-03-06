@@ -244,6 +244,28 @@ ${itemGroupContent ? `  <ItemGroup>\n${itemGroupContent}  </ItemGroup>\n` : ''}
 	}
 
 	/**
+	 * Serialize all sessions to a plain object for persistence.
+	 */
+	getSerializableSessions(): Record<string, ProjectConfig> {
+		const result: Record<string, ProjectConfig> = {};
+		for (const [key, config] of this.sessions.entries()) {
+			result[key] = { ...config };
+		}
+		return result;
+	}
+
+	/**
+	 * Restore sessions from persisted data, skipping entries whose temp folder no longer exists.
+	 */
+	restoreSessions(data: Record<string, any>): void {
+		for (const [key, config] of Object.entries(data)) {
+			if (config && config.projectPath && fs.existsSync(config.projectPath)) {
+				this.sessions.set(key, config as ProjectConfig);
+			}
+		}
+	}
+
+	/**
 	 * Regenerate csproj with current config
 	 */
 	private regenerateCsproj(config: ProjectConfig): void {

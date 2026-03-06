@@ -10,13 +10,13 @@ import { disposeAllRunTerminals, disposeRunTerminalForFile, runSingleFile, unreg
 import { exportProject } from './commands/exportProject';
 
 let activeProjectService: ProjectService | null = null;
+let extensionContext: vscode.ExtensionContext | null = null;
 const CONFIG_SECTION = 'cssinglerun';
 const ASK_BEFORE_CLOSE_SETTING = 'askBeforeClosingFile';
 const CLOSE_CLEANUP_MAX_RETRIES = 8;
 const CLOSE_CLEANUP_BASE_DELAY_MS = 400;
 const pendingCleanupTimers = new Map<string, NodeJS.Timeout>();
 let isDeactivating = false;
-const handledSessionPaths = new Set<string>();
 
 async function setAskBeforeClosingFile(enabled: boolean): Promise<void> {
 	await vscode.workspace.getConfiguration(CONFIG_SECTION).update(
@@ -96,6 +96,8 @@ async function askCloseBehaviorAndPreference(): Promise<'cleanup' | 'export' | '
 export async function activate(context: vscode.ExtensionContext) {
 	console.log('CSSingleRun extension activated');
 
+	extensionContext = context;
+
 	// Initialize services
 	const dotnetService = new DotnetService();
 	const projectService = new ProjectService();
@@ -105,7 +107,14 @@ export async function activate(context: vscode.ExtensionContext) {
 	const frameworkPicker = new FrameworkPicker(dotnetService);
 	const packageManager = new PackageManager(nugetService, projectService);
 
-	await projectService.cleanupStaleSessions(0);
+	// Restore sessions persisted from previous VS Code session
+	const savedSessions = context.globalState.get<Record<string, any>>('sessions');
+	if (savedSessions) {
+		projectService.restoreSessions(savedSessions);
+	}
+
+	// Clean up truly stale sessions (older than 7 days), preserving restored ones
+	await projectService.cleanupStaleSessions(168);
 
 	// Register command: Select Framework
 	const selectFrameworkCmd = vscode.commands.registerCommand('extension.selectFramework', async () => {
@@ -264,7 +273,8 @@ export async function activate(context: vscode.ExtensionContext) {
 					const behavior = await askCloseBehaviorAndPreference();
 					if (behavior === 'cancel') {
 						try {
-							await vscode.window.showTextDocument(document.uri, {
+							const reopenedDoc = await vscode.workspace.openTextDocument(filePath);
+							await vscode.window.showTextDocument(reopenedDoc, {
 								preview: false,
 								preserveFocus: false,
 							});
@@ -280,7 +290,6 @@ export async function activate(context: vscode.ExtensionContext) {
 
 				disposeRunTerminalForFile(filePath);
 				await cleanupSessionWithBackoff(projectService, filePath);
-				handledSessionPaths.add(path.normalize(filePath).toLowerCase());
 			}
 		} catch (error) {
 			console.error('CSSingleRun close-file handler error:', error);
@@ -311,30 +320,12 @@ export async function deactivate(): Promise<void> {
 
 	disposeAllRunTerminals();
 
-	if (activeProjectService) {
-		const remainingPaths = activeProjectService.getSessionFilePaths()
-			.filter(fp => !handledSessionPaths.has(path.normalize(fp).toLowerCase()));
-
-		for (const filePath of remainingPaths) {
-			disposeRunTerminalForFile(filePath);
-
-			if (shouldAskBeforeClosingFile()) {
-				const behavior = await askCloseBehaviorAndPreference();
-				// On VS Code shutdown, Cancel still cleans up (can't reopen)
-				if (behavior === 'export') {
-					await exportProject(activeProjectService, filePath);
-				}
-			}
-
-			try {
-				await activeProjectService.cleanupSessionForFile(filePath);
-			} catch (error) {
-				console.error('CSSingleRun deactivate cleanup error:', error);
-			}
-		}
-
-		activeProjectService = null;
+	// Persist sessions so temp projects survive VS Code restart
+	if (activeProjectService && extensionContext) {
+		await extensionContext.globalState.update('sessions', activeProjectService.getSerializableSessions());
 	}
 
+	activeProjectService = null;
+	extensionContext = null;
 	console.log('CSSingleRun extension deactivated');
 }
