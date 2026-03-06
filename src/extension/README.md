@@ -1,40 +1,7 @@
+
 # CSSingleRun: Run & Debug Single C# Files
 
 A Visual Studio Code extension for running, debugging, and exporting single C# files—no .csproj or solution required. Each open file gets its own isolated temp project with full .NET and NuGet support.
-
-
-## Project Structure
-
-```
-src/extension/
-├── extension.ts               # Main extension entry point
-├── commands/
-│   ├── runDebugSingleFile.ts  # Run/Debug command implementation
-│   └── exportProject.ts       # Export command implementation
-├── services/
-│   ├── dotnetService.ts       # .NET SDK detection and management
-│   ├── projectService.ts      # Project/csproj generation
-│   ├── nugetService.ts        # NuGet package search
-│   └── errorHandling.ts       # Error handling utilities
-├── ui/
-│   ├── frameworkPicker.ts     # Framework selection UI
-│   ├── packageManager.ts      # Package management UI
-│   └── messages.ts            # User-facing messages
-├── test/
-│   ├── runTest.ts             # Test runner
-│   ├── unit/
-│   │   ├── dotnetService.test.ts
-│   │   ├── projectService.test.ts
-│   │   └── nugetService.test.ts
-│   ├── contract/
-│   └── integration/
-├── util/                       # Utility helpers (if present)
-├── package.json                # Extension metadata and dependencies
-├── tsconfig.json               # TypeScript configuration
-├── README.md                   # Main extension documentation
-├── DEVELOPMENT.md              # Development guide
-└── out/                        # Compiled JavaScript (generated)
-```
 
 ## Features
 
@@ -55,14 +22,17 @@ src/extension/
 - **Export as Project**
 	- Export the current session (code, csproj, packages) as a portable .NET project
 
-- **Automatic Cleanup**
-	- Temp projects are cleaned up when files/VS Code are closed
+- **Automatic Cleanup & Session Persistence**
+	- Temp projects are cleaned up when files are closed, or when you explicitly choose to clean up
+	- On file close, if "Ask before closing file" is enabled, a context window appears with options: `Yes` (export first, then cleanup), `No` (cleanup now), or `Cancel` (reopen file, do not clean up)
+	- If you select `Cancel`, the file is reopened and the prompt will appear again on the next close, until a choice is made
+	- On VS Code shutdown, temp projects are **not** deleted; sessions are preserved and automatically restored on restart
 	- The run terminal for a file is closed automatically when that file closes, so temp project folders can be removed safely
-	- On file close, you can choose: `Yes` (cleanup now) or `No` (export first, then cleanup)
-	- "Show again before closing file" preference can be disabled and later re-enabled from the context menu option `Ask about exporting before closing file`
+	- The "Ask before closing file" preference can be toggled from the context menu; the menu item shows a checkmark when enabled
 
 - **Multi-file Support**
 	- Open and manage multiple C# files independently; all commands operate on the focused file
+
 
 ## Usage
 
@@ -70,7 +40,9 @@ src/extension/
 - When running a file, use the standard terminal to interact with your app (type input as prompted)
 - To cancel a running process, focus the terminal and press `Ctrl+C`
 - On close, default behavior is cleanup of the temp session folder for the current file
-- If `Ask about exporting before closing file` is enabled, the extension prompts whether to cleanup immediately or export first
+- If `Ask before closing file` is enabled, the extension prompts whether to cleanup immediately, export first, or cancel (reopen file)
+- If you cancel, the prompt will appear again on the next close until a choice is made
+- On VS Code shutdown, temp projects are preserved and sessions are restored on restart
 - Hotkeys (in C# files):
 	- `Ctrl+Alt+R` — Run
 	- `Ctrl+Alt+D` — Debug
