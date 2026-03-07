@@ -22,11 +22,12 @@ A Visual Studio Code extension for running, debugging, and exporting single C# f
 - **Export as Project**
 	- Export the current session (code, csproj, packages) as a portable .NET project
 
-- **Automatic Cleanup & Session Persistence**
+- **Automatic Cleanup on Close/Shutdown**
 	- Temp projects are cleaned up when files are closed, or when you explicitly choose to clean up
 	- On file close, if "Ask before closing file" is enabled, a context window appears with options: `Yes` (export first, then cleanup), `No` (cleanup now), or `Cancel` (reopen file, do not clean up)
 	- If you select `Cancel`, the file is reopened and the prompt will appear again on the next close, until a choice is made
-	- On VS Code shutdown, temp projects are **not** deleted; sessions are preserved and automatically restored on restart
+	- On VS Code shutdown, the extension attempts to clean up all active temp projects before deactivation
+	- If a temp folder cannot be removed during shutdown (for example due to transient file locks), it is cleaned up automatically on the next startup
 	- The run terminal for a file is closed automatically when that file closes, so temp project folders can be removed safely
 	- The "Ask before closing file" preference can be toggled from the context menu; the menu item shows a checkmark when enabled
 
@@ -42,7 +43,8 @@ A Visual Studio Code extension for running, debugging, and exporting single C# f
 - On close, default behavior is cleanup of the temp session folder for the current file
 - If `Ask before closing file` is enabled, the extension prompts whether to cleanup immediately, export first, or cancel (reopen file)
 - If you cancel, the prompt will appear again on the next close until a choice is made
-- On VS Code shutdown, temp projects are preserved and sessions are restored on restart
+- On VS Code shutdown, the extension attempts cleanup for all active temp sessions
+- If shutdown cleanup is partially blocked, leftover temp folders are removed automatically on the next startup
 - Hotkeys (in C# files):
 	- `Ctrl+Alt+R` — Run
 	- `Ctrl+Alt+D` — Debug

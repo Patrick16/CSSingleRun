@@ -16,8 +16,14 @@ const ASK_BEFORE_CLOSE_SETTING = 'askBeforeClosingFile';
 const ASK_BEFORE_CLOSE_CONTEXT_KEY = 'cssinglerun.askBeforeClosingFileEnabled';
 const CLOSE_CLEANUP_MAX_RETRIES = 8;
 const CLOSE_CLEANUP_BASE_DELAY_MS = 400;
+const SHUTDOWN_CLEANUP_MAX_ATTEMPTS = 3;
+const SHUTDOWN_CLEANUP_BASE_DELAY_MS = 500;
 const pendingCleanupTimers = new Map<string, NodeJS.Timeout>();
 let isDeactivating = false;
+
+function delay(ms: number): Promise<void> {
+	return new Promise(resolve => setTimeout(resolve, ms));
+}
 
 async function setAskBeforeClosingFile(enabled: boolean): Promise<void> {
 	await vscode.workspace.getConfiguration(CONFIG_SECTION).update(
@@ -113,12 +119,6 @@ export async function activate(context: vscode.ExtensionContext) {
 	const frameworkPicker = new FrameworkPicker(dotnetService);
 	const packageManager = new PackageManager(nugetService, projectService);
 
-	// Restore sessions persisted from previous VS Code session
-	const savedSessions = context.globalState.get<Record<string, any>>('sessions');
-	if (savedSessions) {
-		projectService.restoreSessions(savedSessions);
-	}
-
 	// Sync context key for menu checkmark on startup
 	await syncAskBeforeClosingFileContext();
 
@@ -129,8 +129,8 @@ export async function activate(context: vscode.ExtensionContext) {
 		}
 	});
 
-	// Clean up truly stale sessions (older than 7 days), preserving restored ones
-	await projectService.cleanupStaleSessions(168);
+	// Remove any orphan temp sessions left from prior shutdown/crash.
+	await projectService.cleanupStaleSessions(0);
 
 	// Register command: Select Framework
 	const selectFrameworkCmd = vscode.commands.registerCommand('extension.selectFramework', async () => {
@@ -269,7 +269,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	const closeDocCleanup = vscode.workspace.onDidCloseTextDocument(async (document) => {
 		try {
 			if (isDeactivating) {
-				return; // Let deactivate() handle shutdown prompting
+				return; // Let deactivate() handle shutdown cleanup
 			}
 			if (document.languageId !== 'csharp') {
 				return;
@@ -294,10 +294,6 @@ export async function activate(context: vscode.ExtensionContext) {
 			if (filesAwaitingReopen.has(filePath)) {
 				console.log(`[CSSingleRun] Document closed again after Cancel reopen: ${filePath}`);
 				filesAwaitingReopen.delete(filePath);
-				// Now process the close normally (cleanup)
-				disposeRunTerminalForFile(filePath);
-				await cleanupSessionWithBackoff(projectService, filePath);
-				return;
 			}
 
 			const hasSession = !!projectService.getConfig(filePath);
@@ -403,9 +399,31 @@ export async function deactivate(): Promise<void> {
 
 	disposeAllRunTerminals();
 
-	// Persist sessions so temp projects survive VS Code restart
-	if (activeProjectService && extensionContext) {
-		await extensionContext.globalState.update('sessions', activeProjectService.getSerializableSessions());
+	// Give terminal host/process teardown a brief moment to release file locks.
+	await delay(300);
+
+	// VS Code shutdown does not reliably emit onDidCloseTextDocument for each file,
+	// so run default cleanup for all active temp sessions during deactivation.
+	if (activeProjectService) {
+		for (let attempt = 1; attempt <= SHUTDOWN_CLEANUP_MAX_ATTEMPTS; attempt++) {
+			try {
+				await activeProjectService.cleanupSession();
+				break;
+			} catch (error) {
+				const shouldRetry = isTransientCleanupLockError(error) && attempt < SHUTDOWN_CLEANUP_MAX_ATTEMPTS;
+				if (!shouldRetry) {
+					console.error('CSSingleRun shutdown cleanup error:', error);
+					break;
+				}
+
+				await delay(SHUTDOWN_CLEANUP_BASE_DELAY_MS * attempt);
+			}
+		}
+	}
+
+	// Clear persisted session metadata after shutdown cleanup.
+	if (extensionContext) {
+		await extensionContext.globalState.update('sessions', {});
 	}
 
 	activeProjectService = null;
