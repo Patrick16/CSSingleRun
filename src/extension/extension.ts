@@ -263,6 +263,9 @@ export async function activate(context: vscode.ExtensionContext) {
 		unregisterRunTerminal(terminal);
 	});
 
+	// Track files awaiting reopen to ensure onDidCloseTextDocument fires again
+	const filesAwaitingReopen = new Set<string>();
+
 	const closeDocCleanup = vscode.workspace.onDidCloseTextDocument(async (document) => {
 		try {
 			if (isDeactivating) {
@@ -272,47 +275,105 @@ export async function activate(context: vscode.ExtensionContext) {
 				return;
 			}
 
-			const stillOpen = vscode.window.tabGroups.all.some(group =>
+			const filePath = document.uri.fsPath;
+
+			// Check if document is still open in any tab
+			const isStillOpen = vscode.window.tabGroups.all.some(group =>
 				group.tabs.some(tab =>
 					tab.input instanceof vscode.TabInputText &&
-					tab.input.uri.fsPath === document.uri.fsPath
+					tab.input.uri.fsPath === filePath
 				)
 			);
 
-			if (!stillOpen) {
-				const filePath = document.uri.fsPath;
+			if (isStillOpen) {
+				console.log(`[CSSingleRun] Document still open in tab: ${filePath}`);
+				return;
+			}
 
-				const hasSession = !!projectService.getConfig(filePath);
-				if (!hasSession) {
-					disposeRunTerminalForFile(filePath);
-					return;
-				}
+			// If document was just reopened after Cancel, skip initial processing
+			if (filesAwaitingReopen.has(filePath)) {
+				console.log(`[CSSingleRun] Document closed again after Cancel reopen: ${filePath}`);
+				filesAwaitingReopen.delete(filePath);
+				// Now process the close normally (cleanup)
+				disposeRunTerminalForFile(filePath);
+				await cleanupSessionWithBackoff(projectService, filePath);
+				return;
+			}
 
-				if (shouldAskBeforeClosingFile()) {
-					const behavior = await askCloseBehaviorAndPreference();
-					if (behavior === 'cancel') {
-						// Defer reopen so it happens after VS Code finishes processing the close event.
-						// Opening inside the handler can cause VS Code to immediately emit another
-						// onDidCloseTextDocument for the same path, making the prompt never reappear.
-						setTimeout(() => {
-						void vscode.workspace.openTextDocument(filePath).then(reopenedDoc =>
+			const hasSession = !!projectService.getConfig(filePath);
+			if (!hasSession) {
+				disposeRunTerminalForFile(filePath);
+				return;
+			}
+
+			if (shouldAskBeforeClosingFile()) {
+				const behavior = await askCloseBehaviorAndPreference();
+				if (behavior === 'cancel') {
+					console.log(`[CSSingleRun] User cancelled close for: ${filePath}, reopening...`);
+					filesAwaitingReopen.add(filePath);
+					
+					// Defer reopen with increased timeout to ensure VS Code finishes processing the close event.
+					// A longer delay prevents VS Code from treating the reopen as a continuation of the close,
+					// which would prevent onDidCloseTextDocument from firing on the next user-initiated close.
+					setTimeout(() => {
+						void vscode.workspace.openTextDocument(filePath).then(reopenedDoc => {
 							vscode.window.showTextDocument(reopenedDoc, {
 								preview: false,
 								preserveFocus: false,
-							}), () => { /* ignore reopen failures */ });
-						}, 150);
-						return;
-					}
-					if (behavior === 'export') {
-						await exportProject(projectService, filePath);
-					}
+							});
+							console.log(`[CSSingleRun] Document reopened after Cancel: ${filePath}`);
+						}, (err) => {
+							filesAwaitingReopen.delete(filePath);
+							console.error(`[CSSingleRun] Failed to reopen document: ${filePath}`, err);
+						});
+					}, 300); // Increased from 150ms to 300ms for more stability
+					return;
 				}
-
-				disposeRunTerminalForFile(filePath);
-				await cleanupSessionWithBackoff(projectService, filePath);
+				if (behavior === 'export') {
+					await exportProject(projectService, filePath);
+				}
 			}
+
+			disposeRunTerminalForFile(filePath);
+			await cleanupSessionWithBackoff(projectService, filePath);
 		} catch (error) {
 			console.error('CSSingleRun close-file handler error:', error);
+		}
+	});
+
+	// Backup detection: Monitor visible editors as a fallback to detect when document is truly closed
+	const editorChangeListener = vscode.window.onDidChangeVisibleTextEditors((editors) => {
+		// If we have files awaiting reopen, check if they're now visible
+		for (const filePath of filesAwaitingReopen) {
+			const isNowVisible = editors.some(editor =>
+				editor.document.uri.fsPath === filePath && editor.document.languageId === 'csharp'
+			);
+			if (isNowVisible) {
+				console.log(`[CSSingleRun] Backup detection: ${filePath} is now visible`);
+			}
+		}
+
+		// Also check if any previously awaiting files are no longer visible (truly closed)
+		const visiblePaths = new Set(
+			editors
+				.filter(e => e.document.languageId === 'csharp')
+				.map(e => e.document.uri.fsPath)
+		);
+		
+		for (const filePath of filesAwaitingReopen) {
+			const isNowHidden = !visiblePaths.has(filePath);
+			if (isNowHidden) {
+				// Verify it's not open in tabs either
+				const isInTabs = vscode.window.tabGroups.all.some(group =>
+					group.tabs.some(tab =>
+						tab.input instanceof vscode.TabInputText &&
+						tab.input.uri.fsPath === filePath
+					)
+				);
+				if (!isInTabs) {
+					console.log(`[CSSingleRun] Backup detection: ${filePath} no longer visible in editors or tabs`);
+				}
+			}
 		}
 	});
 
@@ -327,7 +388,8 @@ export async function activate(context: vscode.ExtensionContext) {
 		toggleAskBeforeCloseCmd,
 		configChangeListener,
 		closeTerminalCleanup,
-		closeDocCleanup
+		closeDocCleanup,
+		editorChangeListener
 	);
 }
 
