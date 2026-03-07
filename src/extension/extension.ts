@@ -312,21 +312,21 @@ export async function activate(context: vscode.ExtensionContext) {
 					console.log(`[CSSingleRun] User cancelled close for: ${filePath}, reopening...`);
 					filesAwaitingReopen.add(filePath);
 					
-					// Defer reopen with increased timeout to ensure VS Code finishes processing the close event.
-					// A longer delay prevents VS Code from treating the reopen as a continuation of the close,
-					// which would prevent onDidCloseTextDocument from firing on the next user-initiated close.
+					// Defer reopen with extended timeout to ensure VS Code fully processes the close event.
+					// Using vscode.open command is more reliable than manual openTextDocument+showTextDocument
+					// because it goes through VS Code's standard command pipeline and properly resets document state.
+					// The longer delay (500ms) ensures the next user close will trigger onDidCloseTextDocument again.
 					setTimeout(() => {
-						void vscode.workspace.openTextDocument(filePath).then(reopenedDoc => {
-							vscode.window.showTextDocument(reopenedDoc, {
-								preview: false,
-								preserveFocus: false,
-							});
-							console.log(`[CSSingleRun] Document reopened after Cancel: ${filePath}`);
-						}, (err) => {
-							filesAwaitingReopen.delete(filePath);
-							console.error(`[CSSingleRun] Failed to reopen document: ${filePath}`, err);
-						});
-					}, 300); // Increased from 150ms to 300ms for more stability
+						vscode.commands.executeCommand('vscode.open', vscode.Uri.file(filePath)).then(
+							() => {
+								console.log(`[CSSingleRun] Document reopened successfully: ${filePath}`);
+							},
+							(err: unknown) => {
+								filesAwaitingReopen.delete(filePath);
+								console.error(`[CSSingleRun] Failed to reopen document via vscode.open: ${filePath}`, err);
+							}
+						);
+					}, 500); // Increased to 500ms for higher reliability
 					return;
 				}
 				if (behavior === 'export') {
