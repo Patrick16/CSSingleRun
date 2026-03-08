@@ -164,6 +164,6 @@ export class DotnetService {
 	 * Build the dotnet run command used by terminal execution.
 	 */
 	buildRunCommand(csprojPath: string): string {
-		return `dotnet run --project "${csprojPath}"`;
+		return `dotnet run -c Release --project "${csprojPath}"`;
 	}
 }

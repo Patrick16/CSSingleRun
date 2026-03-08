@@ -26,16 +26,21 @@ function delay(ms: number): Promise<void> {
 }
 
 async function setAskBeforeClosingFile(enabled: boolean): Promise<void> {
+	const strictBoolean = enabled === true;
 	await vscode.workspace.getConfiguration(CONFIG_SECTION).update(
 		ASK_BEFORE_CLOSE_SETTING,
-		enabled,
+		strictBoolean,
 		vscode.ConfigurationTarget.Global
 	);
-	await vscode.commands.executeCommand('setContext', ASK_BEFORE_CLOSE_CONTEXT_KEY, enabled);
+	console.log(`[CSSingleRun] Updated setting "${ASK_BEFORE_CLOSE_SETTING}" to ${strictBoolean}`);
+	await vscode.commands.executeCommand('setContext', ASK_BEFORE_CLOSE_CONTEXT_KEY, strictBoolean);
+	console.log(`[CSSingleRun] Set context key "${ASK_BEFORE_CLOSE_CONTEXT_KEY}" to ${strictBoolean}`);
 }
 
 async function syncAskBeforeClosingFileContext(): Promise<void> {
-	await vscode.commands.executeCommand('setContext', ASK_BEFORE_CLOSE_CONTEXT_KEY, shouldAskBeforeClosingFile());
+	const enabled = shouldAskBeforeClosingFile();
+	console.log(`[CSSingleRun] Setting context key "${ASK_BEFORE_CLOSE_CONTEXT_KEY}" to ${enabled}`);
+	await vscode.commands.executeCommand('setContext', ASK_BEFORE_CLOSE_CONTEXT_KEY, enabled);
 }
 
 function shouldAskBeforeClosingFile(): boolean {
@@ -251,7 +256,9 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	const toggleAskBeforeCloseCmd = vscode.commands.registerCommand('extension.toggleAskBeforeClosingFile', async () => {
 		const nextValue = !shouldAskBeforeClosingFile();
+		console.log(`[CSSingleRun] Toggle command: changing setting to ${nextValue}`);
 		await setAskBeforeClosingFile(nextValue);
+		console.log(`[CSSingleRun] Toggle command: context key updated, value is now ${shouldAskBeforeClosingFile()}`);
 		vscode.window.showInformationMessage(
 			nextValue
 				? 'Ask-before-closing prompt enabled.'
